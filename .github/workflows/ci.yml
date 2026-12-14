@@ -8,8 +8,21 @@ on:
 
 jobs:
   backend:
-    name: Build backend
+    name: Build and test backend
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lostfounddb
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
 
@@ -19,9 +32,9 @@ jobs:
           java-version: 17
           cache: maven
 
-      - name: Build with Maven
+      - name: Build and test with Maven
         working-directory: backend
-        run: mvn -B package -DskipTests
+        run: mvn -B package
 
   frontend:
     name: Build frontend
@@ -84,7 +97,7 @@ jobs:
           docker build -t ghcr.io/$OWNER/lostfound-backend:latest -t ghcr.io/$OWNER/lostfound-backend:${{ github.sha }} ./backend
           docker push --all-tags ghcr.io/$OWNER/lostfound-backend
 
-      - name: Build and push frontend image..
+      - name: Build and push frontend image
         run: |
           docker build -t ghcr.io/$OWNER/lostfound-frontend:latest -t ghcr.io/$OWNER/lostfound-frontend:${{ github.sha }} ./frontend
           docker push --all-tags ghcr.io/$OWNER/lostfound-frontend
