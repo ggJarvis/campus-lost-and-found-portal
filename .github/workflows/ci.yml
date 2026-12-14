@@ -37,7 +37,7 @@ jobs:
         run: mvn -B package
 
   frontend:
-    name: Build frontend
+    name: Build and test frontend
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +51,10 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Run tests
+        working-directory: frontend
+        run: npm test -- --watchAll=false
 
       - name: Build React app
         working-directory: frontend
