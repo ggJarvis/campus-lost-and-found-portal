@@ -57,3 +57,34 @@ jobs:
 
       - name: Build frontend image
         run: docker build -t lostfound-frontend ./frontend
+
+  publish:
+    name: Publish images to GHCR
+    runs-on: ubuntu-latest
+    needs: [docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set lowercase owner name
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        run: |
+          docker build -t ghcr.io/$OWNER/lostfound-backend:latest -t ghcr.io/$OWNER/lostfound-backend:${{ github.sha }} ./backend
+          docker push --all-tags ghcr.io/$OWNER/lostfound-backend
+
+      - name: Build and push frontend image
+        run: |
+          docker build -t ghcr.io/$OWNER/lostfound-frontend:latest -t ghcr.io/$OWNER/lostfound-frontend:${{ github.sha }} ./frontend
+          docker push --all-tags ghcr.io/$OWNER/lostfound-frontend
