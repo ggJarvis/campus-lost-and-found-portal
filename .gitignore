@@ -1,0 +1,14 @@
+# Backend
+backend/target/
+backend/.settings/
+backend/.classpath
+backend/.project
+backend/.idea/
+
+# Frontend
+frontend/node_modules/
+frontend/build/
+
+# Secrets
+.env
+*.env
