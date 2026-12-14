@@ -1,0 +1,28 @@
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: lostfounddb
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  backend:
+    build: ./backend
+    ports:
+      - "9595:9595"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lostfounddb
+    depends_on:
+      - mysql
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3535:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:
