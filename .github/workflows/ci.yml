@@ -84,7 +84,7 @@ jobs:
           docker build -t ghcr.io/$OWNER/lostfound-backend:latest -t ghcr.io/$OWNER/lostfound-backend:${{ github.sha }} ./backend
           docker push --all-tags ghcr.io/$OWNER/lostfound-backend
 
-      - name: Build and push frontend image again
+      - name: Build and push frontend image..
         run: |
           docker build -t ghcr.io/$OWNER/lostfound-frontend:latest -t ghcr.io/$OWNER/lostfound-frontend:${{ github.sha }} ./frontend
           docker push --all-tags ghcr.io/$OWNER/lostfound-frontend
