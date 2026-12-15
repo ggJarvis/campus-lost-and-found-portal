@@ -2,9 +2,9 @@ import axios from 'axios';
 
 axios.defaults.withCredentials = true;
 
-const LOST_URL='http://localhost:9595/lostfound/lost';
-const ID_URL='http://localhost:9595/lostfound/lost-id';
-const USR_URL='http://localhost:9595/lostfound/lost-user';
+const LOST_URL='/lostfound/lost';
+const ID_URL='/lostfound/lost-id';
+const USR_URL='/lostfound/lost-user';
 
 export const saveLostItem = (lostItem) => axios.post(LOST_URL, lostItem);
 export const getAllLostItems = () => axios.get(LOST_URL);

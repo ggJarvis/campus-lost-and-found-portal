@@ -2,7 +2,7 @@ import axios from "axios";
 
 axios.defaults.withCredentials = true;
 
-const BASE_URL = "http://localhost:9595/lostfound";
+const BASE_URL = "/lostfound";
 
 export const registerNewUser = (user) =>
   axios.post(`${BASE_URL}/register`, user);

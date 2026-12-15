@@ -63,7 +63,7 @@ const ChatMessage=()=>{
       return;
     }
 
-    const socket = new SockJS("http://localhost:9595/lostfound/ws");
+    const socket = new SockJS("/lostfound/ws");
  
     stompClient = new Client({
       webSocketFactory: () => socket,
