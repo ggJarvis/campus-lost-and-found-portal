@@ -9,8 +9,6 @@ services:
 
   backend:
     build: ./backend
-    ports:
-      - "9595:9595"
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lostfounddb
     depends_on:
