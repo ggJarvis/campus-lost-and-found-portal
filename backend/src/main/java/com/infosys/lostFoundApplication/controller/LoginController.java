@@ -13,7 +13,6 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/lostfound")
-@CrossOrigin(origins = "http://localhost:3535", allowCredentials = "true")
 public class LoginController {
 
     @Autowired

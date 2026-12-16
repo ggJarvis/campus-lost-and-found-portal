@@ -20,7 +20,6 @@ import com.infosys.lostFoundApplication.service.LostfoundUserService;
 
 @RestController
 @RequestMapping("/lostfound/")
-@CrossOrigin(origins = "http://localhost:3535", allowCredentials = "true")
 public class LostItemController {
 
 	@Autowired
