@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/lostfound/(.*)", "destination": "https://lostfound-backend-latest-hezg.onrender.com/lostfound/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
