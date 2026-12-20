@@ -63,11 +63,14 @@ const ChatMessage=()=>{
       return;
     }
 
-    const socket = new SockJS("/lostfound/ws");
- 
-    stompClient = new Client({
-      webSocketFactory: () => socket,
-      reconnectDelay: 5000,
+    // const socket = new SockJS("/lostfound/ws");  (for Vercel)
+    // stompClient = new Client({
+    //   webSocketFactory: () => socket,
+        const wsUrl = process.env.REACT_APP_WS_URL || "/lostfound/ws";
+
+           stompClient = new Client({
+             webSocketFactory: () => new SockJS(wsUrl),
+             reconnectDelay: 5000,
  
       onConnect: () => {
        
