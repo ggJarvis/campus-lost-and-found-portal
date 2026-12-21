@@ -132,18 +132,6 @@ jobs:
             ghcr.io/${{ env.OWNER }}/lostfound-backend:latest
             ghcr.io/${{ env.OWNER }}/lostfound-backend:${{ github.sha }}
           cache-from: type=gha,scope=backend
-            - name: Build and push frontend image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./frontend
-          push: true
-          tags: |
-            ghcr.io/${{ env.OWNER }}/lostfound-frontend:latest
-            ghcr.io/${{ env.OWNER }}/lostfound-frontend:${{ github.sha }}
-          cache-from: type=gha,scope=frontend
-
-      - name: Trigger Render Redeploy
-        run: curl -fsS "${{secrets.RENDER_REDEPLOY_WEBHOOK_URL}}" -X POST 
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
@@ -155,4 +143,5 @@ jobs:
             ghcr.io/${{ env.OWNER }}/lostfound-frontend:${{ github.sha }}
           cache-from: type=gha,scope=frontend
 
-#Compared with before, the docker and publish jobs now use Docker's official build-push-action instead of raw docker build commands. The scope names keep the backend and frontend caches separate
+      - name: Trigger Render redeploy
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
