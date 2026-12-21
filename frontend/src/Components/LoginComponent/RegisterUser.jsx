@@ -1,9 +1,23 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { registerNewUser } from '../../Services/LoginService';
-import './RegisterUser.css';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiUser,
+  FiLock,
+  FiMail,
+  FiUsers,
+  FiEye,
+  FiEyeOff,
+  FiCompass,
+  FiPackage,
+  FiSearch,
+  FiCheckCircle,
+} from "react-icons/fi";
+import { registerNewUser } from "../../Services/LoginService";
+import "./LoginPageV2.css";
+import "./RegisterUserV2.css";
 
 const RegisterUser = () => {
+  const navigate = useNavigate();
 
   const [lostFoundUser, setlostFoundUser] = useState({
     username: "",
@@ -12,54 +26,82 @@ const RegisterUser = () => {
     email: "",
     role: "",
   });
-
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  let navigate = useNavigate();
 
   const onChangeHandler = (event) => {
     const { name, value } = event.target;
     setlostFoundUser({ ...lostFoundUser, [name]: value });
+    if (errors[name]) setErrors({ ...errors, [name]: "" });
+    if (serverError) setServerError("");
   };
 
-  const createNewUser = (event) => {
-    event.preventDefault();
+  const onConfirmChange = (e) => {
+    setConfirmPassword(e.target.value);
+    if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: "" });
+    if (serverError) setServerError("");
+  };
 
-    if (lostFoundUser.password === confirmPassword) {
-      registerNewUser(lostFoundUser).then((response) => {
-        alert("User registered successfully! Please login.");
-        navigate('/');
-      });
+  const createNewUser = async () => {
+    setLoading(true);
+    setServerError("");
+    try {
+      await registerNewUser(lostFoundUser);
+      setSuccess(true);
+      setTimeout(() => navigate("/"), 1800);
+    } catch (err) {
+      console.error("Registration error:", err);
+            const data = err?.response?.data;
+      const isText =
+        typeof data === "string" && data.trim() && !data.trim().startsWith("<");
+      setServerError(
+        isText
+          ? data
+          : "We couldn't complete your registration. The server may be waking up or unreachable. Please try again in a minute."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleValidation = (event) => {
     event.preventDefault();
 
-    let tempErrors = {};
+    const tempErrors = {};
     let isValid = true;
 
     if (!lostFoundUser.username.trim()) {
-      tempErrors.username = "User Name is required";
+      tempErrors.username = "Username is required";
       isValid = false;
     }
 
     if (!lostFoundUser.password.trim()) {
       tempErrors.password = "Password is required";
       isValid = false;
-    } else if (lostFoundUser.password.length < 5 || lostFoundUser.password.length > 10) {
+    } else if (
+      lostFoundUser.password.length < 5 ||
+      lostFoundUser.password.length > 10
+    ) {
       tempErrors.password = "Password must be 5-10 characters long";
       isValid = false;
     }
 
-    if (lostFoundUser.password !== confirmPassword) {
+    if (!confirmPassword.trim()) {
+      tempErrors.confirmPassword = "Please confirm your password";
+      isValid = false;
+    } else if (lostFoundUser.password !== confirmPassword) {
       tempErrors.confirmPassword = "Passwords do not match";
       isValid = false;
     }
 
     if (!lostFoundUser.personalName.trim()) {
-      tempErrors.personalName = "Personal Name is required";
+      tempErrors.personalName = "Full name is required";
       isValid = false;
     }
 
@@ -67,122 +109,247 @@ const RegisterUser = () => {
       tempErrors.email = "Email is required";
       isValid = false;
     } else if (!emailPattern.test(lostFoundUser.email)) {
-      tempErrors.email = "Invalid Email Format";
+      tempErrors.email = "Invalid email format";
       isValid = false;
     }
 
     if (!lostFoundUser.role.trim()) {
-      tempErrors.role = "Role is required";
-      isValid = false;
-    }
-
-    if (!confirmPassword.trim()) {
-      tempErrors.confirmPassword = "Confirm Password is required";
+      tempErrors.role = "Please select a role";
       isValid = false;
     }
 
     setErrors(tempErrors);
-
-    if (isValid) {
-      createNewUser(event);
-    }
+    if (isValid) createNewUser();
   };
 
+  const pwType = showPassword ? "text" : "password";
+  const eyeButton = (
+    <button
+      type="button"
+      className="lp-eye"
+      onClick={() => setShowPassword(!showPassword)}
+      aria-label={showPassword ? "Hide passwords" : "Show passwords"}
+    >
+      {showPassword ? <FiEyeOff /> : <FiEye />}
+    </button>
+  );
+
   return (
-    <div className="register-wrapper">
-      <div className="form-container">
-        <div className="form-card">
-          <h2 className="text-center">New User Registration</h2>
+    <div className="lp-page">
+      {/* Left: brand panel */}
+      <aside className="lp-brand">
+        <div className="lp-wordmark">
+          <FiCompass />
+          <span>Campus Compass</span>
+        </div>
 
-          <form>
-            <div className="form-group">
-              <label>User Name:</label>
-              <input
-                type="text"
-                name="username"
-                placeholder="Enter Username"
-                className="form-control"
-                value={lostFoundUser.username}
-                onChange={onChangeHandler}
-              />
-              {errors.username && <p className="error">{errors.username}</p>}
+        <div className="lp-hero">
+          <div className="lp-rule" />
+          <h1 className="lp-headline">
+            Join your campus community in getting things back home.
+          </h1>
+          <p className="lp-sub">
+            Create an account to report lost items, browse found items and
+            connect with the people who found them.
+          </p>
+
+          <ul className="lp-steps">
+            <li className="lp-step">
+              <FiPackage className="lp-step-icon" />
+              <div>
+                <h3>Report an item</h3>
+                <p>Post a lost or found item in under a minute.</p>
+              </div>
+            </li>
+            <li className="lp-step">
+              <FiSearch className="lp-step-icon" />
+              <div>
+                <h3>Search the listings</h3>
+                <p>Browse items that others have found around campus.</p>
+              </div>
+            </li>
+            <li className="lp-step">
+              <FiCheckCircle className="lp-step-icon" />
+              <div>
+                <h3>Get it back</h3>
+                <p>Chat with the finder and arrange the handover.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div className="lp-foot">© 2026 Campus Compass · Lost &amp; Found</div>
+      </aside>
+
+      {/* Right: form */}
+      <main className="lp-form-side">
+        <div className="lp-card rp-card">
+          <img
+            src={`${process.env.PUBLIC_URL}/img.jpg`}
+            alt="Campus Compass Lost & Found"
+            className="lp-logo"
+          />
+          <h2 className="lp-title">Create your account</h2>
+          <p className="lp-subtitle">It only takes a minute to get started.</p>
+
+          <form onSubmit={handleValidation} noValidate>
+            <div className="rp-grid">
+              {/* Full name */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="personalName">Full name</label>
+                <div className="lp-input-wrap">
+                  <FiUser className="lp-input-icon" />
+                  <input
+                    id="personalName"
+                    className={`lp-input ${errors.personalName ? "lp-invalid" : ""}`}
+                    type="text"
+                    name="personalName"
+                    placeholder="Your full name"
+                    autoComplete="name"
+                    value={lostFoundUser.personalName}
+                    onChange={onChangeHandler}
+                  />
+                </div>
+                {errors.personalName && <p className="lp-field-error">{errors.personalName}</p>}
+              </div>
+
+              {/* Username */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="username">Username</label>
+                <div className="lp-input-wrap">
+                  <FiUser className="lp-input-icon" />
+                  <input
+                    id="username"
+                    className={`lp-input ${errors.username ? "lp-invalid" : ""}`}
+                    type="text"
+                    name="username"
+                    placeholder="Choose a username"
+                    autoComplete="username"
+                    value={lostFoundUser.username}
+                    onChange={onChangeHandler}
+                  />
+                </div>
+                {errors.username && <p className="lp-field-error">{errors.username}</p>}
+              </div>
+
+              {/* Email */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="email">Email</label>
+                <div className="lp-input-wrap">
+                  <FiMail className="lp-input-icon" />
+                  <input
+                    id="email"
+                    className={`lp-input ${errors.email ? "lp-invalid" : ""}`}
+                    type="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    value={lostFoundUser.email}
+                    onChange={onChangeHandler}
+                  />
+                </div>
+                {errors.email && <p className="lp-field-error">{errors.email}</p>}
+              </div>
+
+              {/* Role */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="role">Role</label>
+                <div className="lp-input-wrap">
+                  <FiUsers className="lp-input-icon" />
+                  <select
+                    id="role"
+                    name="role"
+                    className={`lp-input rp-select ${
+                      lostFoundUser.role ? "" : "rp-empty"
+                    } ${errors.role ? "lp-invalid" : ""}`}
+                    value={lostFoundUser.role}
+                    onChange={onChangeHandler}
+                  >
+                    <option value="" disabled>Select your role</option>
+                    <option value="Student">Student</option>
+                    <option value="Admin">Admin</option>
+                  </select>
+                </div>
+                {errors.role && <p className="lp-field-error">{errors.role}</p>}
+              </div>
+
+              {/* Password */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="password">Password</label>
+                <div className="lp-input-wrap">
+                  <FiLock className="lp-input-icon" />
+                  <input
+                    id="password"
+                    className={`lp-input ${errors.password ? "lp-invalid" : ""}`}
+                    type={pwType}
+                    name="password"
+                    placeholder="Create a password"
+                    autoComplete="new-password"
+                    value={lostFoundUser.password}
+                    onChange={onChangeHandler}
+                  />
+                  {eyeButton}
+                </div>
+                {errors.password ? (
+                  <p className="lp-field-error">{errors.password}</p>
+                ) : (
+                  <p className="rp-hint">5 to 10 characters</p>
+                )}
+              </div>
+
+              {/* Confirm password */}
+              <div className="lp-field">
+                <label className="lp-label" htmlFor="confirmPassword">Confirm password</label>
+                <div className="lp-input-wrap">
+                  <FiLock className="lp-input-icon" />
+                  <input
+                    id="confirmPassword"
+                    className={`lp-input ${errors.confirmPassword ? "lp-invalid" : ""}`}
+                    type={pwType}
+                    placeholder="Re-enter your password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={onConfirmChange}
+                  />
+                </div>
+                {errors.confirmPassword && (
+                  <p className="lp-field-error">{errors.confirmPassword}</p>
+                )}
+              </div>
             </div>
 
-            <div className="form-group">
-              <label>Password:</label>
-              <input
-                type="password"
-                name="password"
-                placeholder="Enter Password"
-                className="form-control"
-                value={lostFoundUser.password}
-                onChange={onChangeHandler}
-              />
-              {errors.password && <p className="error">{errors.password}</p>}
-            </div>
+            {serverError && (
+              <div className="lp-alert" role="alert">{serverError}</div>
+            )}
+            {success && (
+              <div className="lp-success" role="status">
+                Account created successfully. Taking you to the sign-in page...
+              </div>
+            )}
 
-            <div className="form-group">
-              <label>Retype Password:</label>
-              <input
-                type="password"
-                className="form-control"
-                placeholder="Confirm Password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              {errors.confirmPassword && <p className="error">{errors.confirmPassword}</p>}
-            </div>
-
-            <div className="form-group">
-              <label>Personal Name:</label>
-              <input
-                type="text"
-                name="personalName"
-                placeholder="Enter Full Name"
-                className="form-control"
-                value={lostFoundUser.personalName}
-                onChange={onChangeHandler}
-              />
-              {errors.personalName && <p className="error">{errors.personalName}</p>}
-            </div>
-
-            <div className="form-group">
-              <label>Email:</label>
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter Email"
-                className="form-control"
-                value={lostFoundUser.email}
-                onChange={onChangeHandler}
-              />
-              {errors.email && <p className="error">{errors.email}</p>}
-            </div>
-
-            <div className="form-group">
-              <label>Select Role:</label>
-              <input
-                list="types"
-                name="role"
-                className="form-control"
-                placeholder="Choose Role"
-                value={lostFoundUser.role}
-                onChange={onChangeHandler}
-              />
-              <datalist id="types">
-                <option value="Student" />
-                <option value="Admin" />
-              </datalist>
-              {errors.role && <p className="error">{errors.role}</p>}
-            </div>
-
-            <button className="btn-submit" onClick={handleValidation}>
-              Submit
+            <button
+              type="submit"
+              className="lp-btn"
+              disabled={loading || success}
+            >
+              {loading ? (
+                <>
+                  <span className="lp-spinner" /> Creating account...
+                </>
+              ) : (
+                "Create account"
+              )}
             </button>
           </form>
 
+          <p className="rp-login-row">
+            Already have an account?{" "}
+            <button type="button" className="lp-link" onClick={() => navigate("/")}>
+              Sign in
+            </button>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

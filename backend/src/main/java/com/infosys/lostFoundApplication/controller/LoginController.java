@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.infosys.lostFoundApplication.bean.LostfoundUser;
 import com.infosys.lostFoundApplication.service.LostfoundUserService;
+import org.springframework.http.HttpStatus;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -39,10 +40,20 @@ public class LoginController {
 
 
     @PostMapping("/register")
-    public String register(@RequestBody LostfoundUser user) {
-        service.save(user);
-        return "Registered";
+public ResponseEntity<String> register(@RequestBody LostfoundUser user) {
+
+    if (user.getUsername() == null || user.getUsername().trim().isEmpty()) {
+        return ResponseEntity.badRequest().body("Username is required.");
     }
+
+    if (service.usernameExists(user.getUsername())) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Username already exists. Please choose another one.");
+    }
+
+    service.save(user);
+    return ResponseEntity.ok("Registered");
+}
 
     @GetMapping("/me")
     public LostfoundUser me() {

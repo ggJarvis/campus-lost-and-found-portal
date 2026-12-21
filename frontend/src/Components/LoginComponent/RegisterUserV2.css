@@ -1,0 +1,75 @@
+/* ===== Campus Compass – Register (extras on top of LoginPageV2.css) ===== */
+.rp-card {
+  max-width: 560px;
+}
+
+.rp-card .lp-logo {
+  width: 150px;
+  margin-bottom: 24px;
+}
+
+.rp-card .lp-subtitle {
+  margin-bottom: 24px;
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+}
+
+.rp-full {
+  grid-column: 1 / -1;
+}
+
+.rp-hint {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.rp-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+}
+
+.rp-select.rp-empty {
+  color: #98a2b3;
+}
+
+.rp-select option {
+  color: var(--ink);
+}
+
+.lp-success {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #05603a;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  border-left: 3px solid #12b76a;
+  border-radius: 8px;
+}
+
+.rp-login-row {
+  margin: 24px 0 0;
+  padding-top: 22px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .rp-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -67,6 +67,10 @@ public class LostfoundUserService implements UserDetailsService {
         return (String) session.getAttribute("role");
     }
 
+    public boolean usernameExists(String username) {
+    return repository.existsById(username);
+    }
+
     public void save(LostfoundUser user) {
         user.setPassword(passwordEncoder.encode(user.getPassword())); // 🔐 encode before saving
         repository.save(user);
