@@ -2,6 +2,7 @@ package com.infosys.lostFoundApplication.dao;
 
 import java.util.List;
 
+import org.apache.commons.codec.language.Soundex;// added for fuzzy matching using SOUNDEX because it was not working with TiDB
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -25,12 +26,41 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, String> {
 	 
 	 
 	 // Fuzzy matching using SOUNDEX
-	 @Query(value = "SELECT * FROM found_item WHERE status=false and (" +
-	        "SOUNDEX(found_item_name) = SOUNDEX(:keyword) OR " +
-	        "SOUNDEX(color) = SOUNDEX(:keyword) OR " +
-	        "SOUNDEX(brand) = SOUNDEX(:keyword) OR " +
-	        "SOUNDEX(location) = SOUNDEX(:keyword) OR " +
-	        "SOUNDEX(category) = SOUNDEX(:keyword))", nativeQuery = true)
-	 List<FoundItem> fuzzySearchBySoundex(String keyword);
+	//  @Query(value = "SELECT * FROM found_item WHERE status=false and (" +
+	//         "SOUNDEX(found_item_name) = SOUNDEX(:keyword) OR " +
+	//         "SOUNDEX(color) = SOUNDEX(:keyword) OR " +
+	//         "SOUNDEX(brand) = SOUNDEX(:keyword) OR " +
+	//         "SOUNDEX(location) = SOUNDEX(:keyword) OR " +
+	//         "SOUNDEX(category) = SOUNDEX(:keyword))", nativeQuery = true)
+	//  List<FoundItem> fuzzySearchBySoundex(String keyword);
+
+		 List<FoundItem> findByStatusFalse();
+
+	 // Fuzzy matching using SOUNDEX, done in Java because TiDB has no SOUNDEX()
+	 default List<FoundItem> fuzzySearchBySoundex(String keyword) {
+	     String target = soundexOf(keyword);
+	     if (target == null) {
+	         return List.of();
+	     }
+	     return findByStatusFalse().stream()
+	             .filter(f -> target.equals(soundexOf(f.getFoundItemName()))
+	                     || target.equals(soundexOf(f.getColor()))
+	                     || target.equals(soundexOf(f.getBrand()))
+	                     || target.equals(soundexOf(f.getLocation()))
+	                     || target.equals(soundexOf(f.getCategory())))
+	             .toList();
+	 }
+
+	 private static String soundexOf(String text) {
+	     if (text == null || text.isBlank()) {
+	         return null;
+	     }
+	     try {
+	         String code = new Soundex().soundex(text);
+	         return (code == null || code.isEmpty()) ? null : code;
+	     } catch (IllegalArgumentException e) {
+	         return null; // text contains characters Soundex cannot encode
+	     }
+	 }
 
 }

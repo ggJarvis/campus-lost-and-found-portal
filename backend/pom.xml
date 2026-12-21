@@ -26,6 +26,12 @@
     </properties>
 
     <dependencies>
+        <!-- Dependency for Apache Commons Codec(matching logic to work with TiDB) -->
+        <dependency>
+			<groupId>commons-codec</groupId>
+			<artifactId>commons-codec</artifactId>
+		</dependency>
+
 
         <!-- Spring Data JPA -->
         <dependency>
