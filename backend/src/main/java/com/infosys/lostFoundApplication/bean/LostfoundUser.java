@@ -12,7 +12,7 @@ import jakarta.persistence.Id;
 @Entity
 public class LostfoundUser extends User{
 	@Id
-	private String a;
+	private String username;
 	private String password;
 	private String personalName;
 	private String email;
