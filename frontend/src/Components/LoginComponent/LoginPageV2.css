@@ -1,0 +1,344 @@
+/* ===== Campus Compass – Login (v2, refined) ===== */
+.lp-page {
+  --navy-950: #070f24;
+  --navy-900: #0b1a3a;
+  --navy-800: #12285a;
+  --navy-700: #1b3a7a;
+  --gold: #c9a227;
+  --gold-soft: #e6c978;
+  --ink: #101828;
+  --muted: #667085;
+  --line: #e4e7ec;
+  --danger: #b42318;
+
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 5fr 4fr;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ---------- Left brand panel ---------- */
+.lp-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 64px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(201, 162, 39, 0.14), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(165deg, var(--navy-900), var(--navy-950));
+  background-size: auto, 44px 44px, 44px 44px, auto;
+}
+
+.lp-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.lp-wordmark svg {
+  font-size: 24px;
+  color: var(--gold-soft);
+}
+
+.lp-hero {
+  max-width: 520px;
+}
+
+.lp-rule {
+  width: 48px;
+  height: 3px;
+  margin-bottom: 24px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.lp-headline {
+  margin: 0 0 16px;
+  font-size: 38px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.lp-sub {
+  margin: 0 0 40px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.lp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lp-step:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lp-step-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: 20px;
+  color: var(--gold-soft);
+}
+
+.lp-step h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lp-step p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.lp-foot {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- Right form panel ---------- */
+.lp-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+  background: #fff;
+}
+
+.lp-card {
+  width: 100%;
+  max-width: 390px;
+}
+
+.lp-logo {
+  display: block;
+  width: 170px;
+  max-width: 100%;
+  margin: 0 0 32px;
+}
+
+.lp-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--navy-900);
+}
+
+.lp-subtitle {
+  margin: 0 0 32px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.lp-field {
+  margin-bottom: 20px;
+}
+
+.lp-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.lp-input-wrap {
+  position: relative;
+}
+
+.lp-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: #98a2b3;
+  pointer-events: none;
+}
+
+.lp-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 44px;
+  font-size: 15px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.lp-input::placeholder {
+  color: #98a2b3;
+}
+
+.lp-input:focus {
+  border-color: var(--navy-700);
+  box-shadow: 0 0 0 4px rgba(27, 58, 122, 0.14);
+}
+
+.lp-input.lp-invalid {
+  border-color: var(--danger);
+}
+
+.lp-input.lp-invalid:focus {
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.12);
+}
+
+.lp-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  color: #667085;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lp-eye:hover {
+  color: var(--navy-800);
+  background: #f2f4f7;
+}
+
+.lp-field-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.lp-alert {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #912018;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-left: 3px solid var(--danger);
+  border-radius: 8px;
+}
+
+.lp-btn {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--navy-800);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.lp-btn:hover:not(:disabled) {
+  background: var(--navy-900);
+}
+
+.lp-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.45);
+}
+
+.lp-btn:disabled {
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+.lp-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lp-spin 0.7s linear infinite;
+}
+
+@keyframes lp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lp-link {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--navy-700);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lp-link:hover {
+  color: var(--navy-900);
+  text-decoration: underline;
+}
+
+.lp-forgot {
+  display: block;
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.lp-register {
+  margin: 28px 0 0;
+  padding-top: 24px;
+  font-size: 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .lp-page {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-brand {
+    display: none;
+  }
+
+  .lp-form-side {
+    align-items: flex-start;
+    padding: 40px 24px;
+  }
+}
