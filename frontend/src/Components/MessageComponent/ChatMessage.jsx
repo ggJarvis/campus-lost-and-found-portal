@@ -52,6 +52,7 @@ const ChatMessage=()=>{
         stompClient = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
  //Connect only once and prevent duplicates
   const connect = (autoName = username) => {
