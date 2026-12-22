@@ -1,225 +1,419 @@
-/* Root page wrapper — THIS FIXES THE SHIFT */
-.pagebody {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-/* HEADER */
-.header {
-  font-size: 50px;
-  color: white;
-  font-weight: bold;
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 40px;
-}
-
-.menuContainer {
-  margin-top: 30px;
-}
-
-/* Top white navigation panel */
+/* ===== Campus Compass – Student Menu ===== */
 .page {
-  margin-top: 50px;
-  border-radius: 20px;
-  min-height: 100px;
-  background-color: #ffffff;
-  width: 1300px;
+  --navy-950: #070f24;
+  --navy-900: #0b1a3a;
+  --navy-800: #12285a;
+  --navy-700: #05183e;
+  --gold: #c9a227;
+  --gold-soft: #b08716;
+  --ink: #101828;
+  --muted: #5b6b86;
+  --line:#dde3ee;
+  --danger: #a72a21;
+
+  min-height: 100vh;
+  background: linear-gradient(180deg, #dde7f7 0%, #e8eefa 100%);
+  color: var(--ink);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+/* ---------- Navbar ---------- */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #f6f9ff;
+
+  /* background: #dedeee; */
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.navInner {
+  max-width: 1240px;
+  height: 72px;
+  margin: 0 auto;
+  padding: 0 24px;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
   align-items: center;
-}
-
-/* MAIN BUTTON ROW */
-.menuRow {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 25px;
-  flex-wrap: nowrap;
-  margin-bottom: 20px;
-}
-
-/* Logo */
-.logoBox {
-  display: flex;
-  justify-content: center;
-  margin-top: -10px;
+  gap: 8px;
 }
 
 .logo {
-  height: 70px;
+  height: 46px;
   width: auto;
+  margin-right: 16px;
   object-fit: contain;
 }
 
-/* WRAPPER FOR EACH BUTTON */
-.menuItem {
+.links {
+  flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 4px;
 }
 
-/* MAIN BUTTON STYLE */
-.menuBtn {
-  width: 180px;
-  height: 50px;
-  background: #ffffff;
-  color: #532fa3;
-  border: none;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 500;
-  display: flex;
+.dropWrap {
+  position: relative;
+}
+
+.linkBtn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  height: 42px;
   padding: 0 14px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: #344054;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
-  transition: 0.2s ease-in-out;
+  transition: background 0.15s, color 0.15s;
 }
 
-.menuBtn:hover {
-  background: #532fa3;
-  transform: scale(1.03);
-  color: white;
+.linkBtn:hover,
+.linkBtnActive {
+  color: var(--navy-800);
+  background: #f2f4f7;
 }
 
-.leftSec {
+.linkIcon {
+  font-size: 18px;
+  color: var(--navy-700);
+}
+
+.chev {
+  font-size: 16px;
+  color: #98a2b3;
+  transition: transform 0.15s;
+}
+
+.chevOpen {
+  transform: rotate(180deg);
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 230px;
+  padding: 6px;
+  background: #f5efef;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.14);
+}
+
+.dropItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.icon {
-  font-size: 18px;
-}
-
-/* SUBMENU */
-.subMenu {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-  width: 180px;
-}
-
-.subMenuBtn {
-  background: #f1e8ff;
-  border: 1px solid #d2c4fa;
-  border-radius: 8px;
-  padding: 9px;
-  cursor: pointer;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font-family: inherit;
   font-size: 14px;
-  transition: 0.2s;
-}
-
-.subMenuBtn:hover {
-  background: #e3d5ff;
-}
-
-/* LOGOUT */
-.logoutBtn {
-  width: 180px;
-  height: 50px;
-  background: #d9534f;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-size: 16px;
+  color: #01060e;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
   cursor: pointer;
-  transition: 0.2s;
+}
+
+.dropItem:hover {
+  color: var(--navy-800);
+  background: #dbe0e8;
+}
+
+.logoutBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger);
+  background: #fff;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 
 .logoutBtn:hover {
-  background: #c64543;
-  transform: scale(1.03);
+  background: #fef3f2;
 }
 
-/* STUDENT BODY SECTION */
-.StudentMenubody {
-  width: 1300px;
-  height: 70vh;
-  display: flex;
+.hamburger {
+  display: none;
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--navy-800);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* ---------- Main ---------- */
+.main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
   gap: 40px;
-  padding: 20px;
-  margin-top: 20px;
-  background: #ffffff;
+  align-items: center;
+  padding: 56px;
+  color: #fff;
   border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(201, 162, 39, 0.16), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(165deg, var(--navy-900), var(--navy-950));
+  background-size: auto, 44px 44px, 44px 44px, auto;
 }
 
-/* LEFT CARD */
-.leftCard {
-  width: 60%;
-  padding: 35px;
-  border-radius: 22px;
-  text-align: left;
-  height: 500px;
+.rule {
+  width: 48px;
+  height: 3px;
+  margin-bottom: 24px;
+  background: var(--gold);
+  border-radius: 2px;
 }
 
-/* TEXT */
 .title {
-  margin-top: 50px;
-  font-size: 45px;
+  margin: 0 0 16px;
+  font-size: 40px;
+  line-height: 1.15;
   font-weight: 700;
-  color: #1b2433;
+  letter-spacing: -0.5px;
 }
 
 .description {
-  font-size: 20px;
-  color: #4a5568;
-  line-height: 1.6;
-  margin-bottom: 25px;
+  margin: 0 0 32px;
+  max-width: 480px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.76);
 }
 
-/* BUTTONS */
 .buttonRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .primaryBtn {
-  background: #2b6cb0;
-  color: #fff;
-  border: none;
-  padding: 12px 22px;
-  border-radius: 25px;
-  font-size: 14px;
-  font-weight: 600;
+  height: 48px;
+  padding: 0 24px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-950);
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
+  transition: filter 0.15s;
 }
 
 .primaryBtn:hover {
-  background: #205b93;
+  filter: brightness(1.06);
 }
 
 .secondaryBtn {
-  background: #ffffff;
-  color: #2b6cb0;
-  border: 2px solid #2b6cb0;
-  padding: 12px 22px;
-  border-radius: 25px;
-  font-size: 14px;
+  height: 48px;
+  padding: 0 24px;
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 600;
+  color: #fff;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .secondaryBtn:hover {
-  background: #e8f1ff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #fff;
 }
 
-/* RIGHT IMAGE */
-.rightImageBox {
+.heroImageBox {
   display: flex;
   align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #fff;
+  border-radius: 16px;
 }
 
-.rightImage {
-  width: 420px;
-  height: 400px;
+.heroImage {
+  width: 100%;
+  max-height: 340px;
   object-fit: contain;
+}
+
+/* ---------- Quick actions ---------- */
+.sectionTitle {
+  margin: 40px 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px;
+  font-family: inherit;
+  text-align: left;
+  /* background: #fff; */
+  background: #f8faff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 10px 24px rgba(16, 24, 40, 0.08);
+}
+
+.cardIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  font-size: 21px;
+  color: var(--navy-700);
+  background: #eef2fb;
+  border-radius: 10px;
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.cardText {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.cardArrow {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  font-size: 18px;
+  color: #98a2b3;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.card:hover .cardArrow {
+  color: var(--navy-800);
+  transform: translateX(3px);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 40px 32px;
+  }
+}
+
+@media (max-width: 860px) {
+  .hamburger {
+    display: inline-flex;
+  }
+
+  .links {
+    display: none;
+    position: absolute;
+    top: 72px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 12px 16px 16px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 12px 24px rgba(16, 24, 40, 0.1);
+  }
+
+  .linksOpen {
+    display: flex;
+  }
+
+  .linkBtn {
+    width: 100%;
+  }
+
+  .dropdown {
+    position: static;
+    min-width: 0;
+    margin: 4px 0 6px 16px;
+    box-shadow: none;
+  }
+
+  .logoutBtn {
+    justify-content: center;
+    width: 100%;
+    margin: 8px 0 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+
+  .hero {
+    padding: 32px 22px;
+  }
+
+  .main {
+    padding: 20px 16px 40px;
+  }
 }
