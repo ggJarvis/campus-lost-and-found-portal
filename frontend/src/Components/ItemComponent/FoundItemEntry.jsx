@@ -1,8 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getUserId } from '../../Services/LoginService';
-import { generateId, saveFoundItem } from '../../Services/FoundItemService';
-import './FoundItemEntry.css';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiPackage,
+  FiGrid,
+  FiDroplet,
+  FiTag,
+  FiMapPin,
+  FiCalendar,
+  FiCheckCircle,
+} from "react-icons/fi";
+import { getUserId } from "../../Services/LoginService";
+import { generateId, saveFoundItem } from "../../Services/FoundItemService";
+import "./FoundItemEntry.css";
 
 const emptyForm = {
   foundItemId: "",
@@ -13,114 +23,227 @@ const emptyForm = {
   location: "",
   username: "",
   foundDate: "",
-  status: false
+  status: false,
 };
+
+// Today's date in the user's local time zone (YYYY-MM-DD)
+const todayLocal = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().split("T")[0];
+};
+
+const CATEGORIES = [
+  "Electronics",
+  "Books & Stationery",
+  "Clothing",
+  "Accessories",
+  "ID & Cards",
+  "Keys",
+  "Bags",
+  "Other",
+];
+
+const fields = [
+  { name: "foundItemName", label: "Item name", icon: <FiPackage />, placeholder: "e.g. Black backpack", full: true },
+  { name: "category", label: "Category", icon: <FiGrid />, placeholder: "Select or type a category", list: "ff-categories" },
+  { name: "color", label: "Color", icon: <FiDroplet />, placeholder: "e.g. Navy blue" },
+  { name: "brand", label: "Brand", icon: <FiTag />, placeholder: "e.g. Wildcraft" },
+  { name: "foundDate", label: "Date found", icon: <FiCalendar />, type: "date" },
+  { name: "location", label: "Where did you find it?", icon: <FiMapPin />, placeholder: "e.g. Library, 2nd floor", full: true },
+];
 
 const FoundItemEntry = () => {
   const navigate = useNavigate();
   const [foundItem, setFoundItem] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [newId, setNewId] = useState("");
-  const [fdate, setFdate] = useState(new Date().toISOString().split("T")[0]);
+  const [fdate, setFdate] = useState(todayLocal());
   const [userId, setUserId] = useState("");
 
   const initForm = async () => {
-    const idRes = await generateId();
-    const userRes = await getUserId();
-    setNewId(idRes.data);
-    setUserId(userRes.data);
+    try {
+      setLoadError("");
+      const [idRes, userRes] = await Promise.all([generateId(), getUserId()]);
+      setNewId(idRes.data);
+      setUserId(userRes.data);
+    } catch (err) {
+      console.error("Form init error:", err);
+      setLoadError(
+        "We couldn't load the form details. The server may be waking up, so please wait a minute and try again."
+      );
+    }
   };
 
   useEffect(() => {
     initForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onChangeHandler = (e) => {
     setSuccessMsg("");
+    setSubmitError("");
     const { name, value } = e.target;
-    setFoundItem(prev => ({ ...prev, [name]: value }));
+    setFoundItem((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const onDateChange = (e) => {
+    setSuccessMsg("");
+    setSubmitError("");
+    setFdate(e.target.value);
+  };
+
+  const clearFields = () => {
+    setFoundItem(emptyForm);
+    setErrors({});
+    setFdate(todayLocal());
   };
 
   const resetForm = async () => {
-    setFoundItem(emptyForm);
-    setErrors({});
+    clearFields();
     setSuccessMsg("");
+    setSubmitError("");
     await initForm();
   };
 
   const foundItemSubmit = async () => {
+    const submittedId = newId;
     const submitData = {
       ...foundItem,
       foundItemId: newId,
       username: userId,
-      foundDate: fdate
+      foundDate: fdate,
     };
 
-    await saveFoundItem(submitData);
-    setSuccessMsg("Found Item Submitted Successfully!");
-    resetForm();
+    setSaving(true);
+    setSubmitError("");
+    setSuccessMsg("");
+    try {
+      await saveFoundItem(submitData);
+      clearFields();
+      await initForm();
+      setSuccessMsg(`The found item (ID ${submittedId}) was submitted successfully.`);
+    } catch (err) {
+      console.error("Save error:", err);
+      setSubmitError(
+        "We couldn't submit this item. The server may be waking up, so please wait a minute and try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleValidation = (e) => {
     e.preventDefault();
-    let temp = {};
+    const temp = {};
     let valid = true;
 
-    if (!foundItem.foundItemName.trim()) { temp.foundItemName = "Name required"; valid = false; }
-    if (!foundItem.category.trim()) { temp.category = "Category required"; valid = false; }
-    if (!foundItem.color.trim()) { temp.color = "Color required"; valid = false; }
-    if (!foundItem.brand.trim()) { temp.brand = "Brand required"; valid = false; }
-    if (!foundItem.location.trim()) { temp.location = "Location required"; valid = false; }
+    if (!foundItem.foundItemName.trim()) { temp.foundItemName = "Item name is required"; valid = false; }
+    if (!foundItem.category.trim()) { temp.category = "Category is required"; valid = false; }
+    if (!foundItem.color.trim()) { temp.color = "Color is required"; valid = false; }
+    if (!foundItem.brand.trim()) { temp.brand = "Brand is required"; valid = false; }
+    if (!foundItem.location.trim()) { temp.location = "Location is required"; valid = false; }
 
     setErrors(temp);
     if (valid) foundItemSubmit();
   };
 
   return (
-    <div className="page-background">
-      <div className="form-card">
-        <h2><u>Found Item Form Submission</u></h2>
+    <div className="ff-page">
+      {/* Top bar */}
+      <header className="ff-topbar">
+        <div className="ff-topbar-inner">
+          <img
+            src={`${process.env.PUBLIC_URL}/img.jpg`}
+            alt="Campus Compass Lost & Found"
+            className="ff-logo"
+          />
+          <button type="button" className="ff-back" onClick={() => navigate("/StudentMenu")}>
+            <FiArrowLeft /> Back to menu
+          </button>
+        </div>
+      </header>
 
-        <form onSubmit={handleValidation}>
-          <label>Generated Item ID:</label>
-          <input className="form-control" value={newId} readOnly />
-
-          <label>Name:</label>
-          <input name="foundItemName" className="form-control" value={foundItem.foundItemName} onChange={onChangeHandler} />
-          {errors.foundItemName && <p className="error-text">{errors.foundItemName}</p>}
-
-          <label>Category:</label>
-          <input name="category" className="form-control" value={foundItem.category} onChange={onChangeHandler} />
-          {errors.category && <p className="error-text">{errors.category}</p>}
-
-          <label>Color:</label>
-          <input name="color" className="form-control" value={foundItem.color} onChange={onChangeHandler} />
-          {errors.color && <p className="error-text">{errors.color}</p>}
-
-          <label>Brand:</label>
-          <input name="brand" className="form-control" value={foundItem.brand} onChange={onChangeHandler} />
-          {errors.brand && <p className="error-text">{errors.brand}</p>}
-
-          <label>Location:</label>
-          <input name="location" className="form-control" value={foundItem.location} onChange={onChangeHandler} />
-          {errors.location && <p className="error-text">{errors.location}</p>}
-
-          <label>Date:</label>
-          <input type="date" className="form-control" value={fdate} onChange={(e) => setFdate(e.target.value)} />
-
-          <div style={{ marginTop: 20 }}>
-            <button className="btn btn-primary">Submit</button>
-            &nbsp;
-            <button className="btn btn-warning" type="button" onClick={resetForm}>New Form</button>
-            &nbsp;
-            <button className="btn btn-success" type="button" onClick={() => navigate('/StudentMenu')}>Return</button>
+      <main className="ff-main">
+        <div className="ff-card">
+          <div className="ff-card-head">
+            <div>
+              <div className="ff-rule" />
+              <h1 className="ff-title">Report a found item</h1>
+              <p className="ff-subtitle">
+                Thank you for helping. Describe the item so its owner can recognise it.
+              </p>
+            </div>
+            <div className="ff-id">
+              <span className="ff-id-label">Item ID</span>
+              <span className="ff-id-value">{newId || "..."}</span>
+            </div>
           </div>
-        </form>
 
-        {successMsg && <p style={{ color: "green", marginTop: 15 }}>{successMsg}</p>}
-      </div>
+          <form className="ff-form" onSubmit={handleValidation} noValidate>
+            <div className="ff-grid">
+              {fields.map((f) => {
+                const isDate = f.name === "foundDate";
+                return (
+                  <div className={`ff-field ${f.full ? "ff-full" : ""}`} key={f.name}>
+                    <label className="ff-label" htmlFor={f.name}>{f.label}</label>
+                    <div className="ff-input-wrap">
+                      <span className="ff-input-icon">{f.icon}</span>
+                      <input
+                        id={f.name}
+                        name={f.name}
+                        type={f.type || "text"}
+                        list={f.list}
+                        placeholder={f.placeholder}
+                        max={isDate ? todayLocal() : undefined}
+                        className={`ff-input ${errors[f.name] ? "ff-invalid" : ""}`}
+                        value={isDate ? fdate : foundItem[f.name]}
+                        onChange={isDate ? onDateChange : onChangeHandler}
+                      />
+                    </div>
+                    {errors[f.name] && <p className="ff-error">{errors[f.name]}</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            <datalist id="ff-categories">
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+
+            {loadError && <div className="ff-alert" role="alert">{loadError}</div>}
+            {submitError && <div className="ff-alert" role="alert">{submitError}</div>}
+            {successMsg && (
+              <div className="ff-success" role="status">
+                <FiCheckCircle /> {successMsg}
+              </div>
+            )}
+
+            <div className="ff-actions">
+              <button type="submit" className="ff-btn" disabled={saving || !newId}>
+                {saving ? (
+                  <>
+                    <span className="ff-spinner" /> Submitting...
+                  </>
+                ) : (
+                  "Submit found item"
+                )}
+              </button>
+              <button type="button" className="ff-btn-ghost" onClick={resetForm} disabled={saving}>
+                Clear form
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
     </div>
   );
 };
