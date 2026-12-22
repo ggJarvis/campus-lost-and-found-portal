@@ -82,7 +82,7 @@ public class LostfoundUserService implements UserDetailsService {
     
  // 🟢🟢🟢 NEW — REQUIRED for Student List page
     public List<LostfoundUser> getAllStudents() {
-        return repository.findAll();
+        return repository.getAllStudents();
     }
     
 }
