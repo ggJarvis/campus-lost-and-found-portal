@@ -1,164 +1,226 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
-  FaUser,
-  FaBoxOpen,
-  FaClipboardList,
-  FaComments,
-  FaSignOutAlt,
-  FaCaretDown,
-  FaCaretUp,
-} from "react-icons/fa";
+  FiUser,
+  FiPackage,
+  FiClipboard,
+  FiMessageCircle,
+  FiLogOut,
+  FiChevronDown,
+  FiMenu,
+  FiX,
+  FiSearch,
+  FiArrowRight,
+  FiPlusCircle,
+  FiList,
+} from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../Services/LoginService";
 import styles from "./StudentMenu.module.css";
 
 const StudentMenu = () => {
   const navigate = useNavigate();
-  const [lostMenuOpen, setLostMenuOpen] = useState(false);
-  const [foundMenuOpen, setFoundMenuOpen] = useState(false);
+  const navRef = useRef(null);
+  const [openMenu, setOpenMenu] = useState(null); // null | "lost" | "found"
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleLogout = () => {
-    logoutUser().then(() => {
+  // Close dropdowns on outside click or Escape
+  useEffect(() => {
+    const onDown = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const go = (path) => {
+    setOpenMenu(null);
+    setMobileOpen(false);
+    navigate(path);
+  };
+
+  const toggleMenu = (name) => setOpenMenu(openMenu === name ? null : name);
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+    } catch (err) {
+      console.error("Logout error:", err);
+    } finally {
       localStorage.clear();
       sessionStorage.clear();
       navigate("/");
-    });
+    }
   };
 
+  const quickActions = [
+    {
+      icon: <FiPackage />,
+      title: "Report a lost item",
+      text: "Tell us what you lost and where.",
+      path: "/lost-entry",
+    },
+    {
+      icon: <FiSearch />,
+      title: "Browse found items",
+      text: "See what others have handed in.",
+      path: "/found-report",
+    },
+    {
+      icon: <FiPlusCircle />,
+      title: "Report a found item",
+      text: "Help an item find its owner.",
+      path: "/found-entry",
+    },
+    {
+      icon: <FiMessageCircle />,
+      title: "Campus chat",
+      text: "Talk with other students online.",
+      path: "/chat-msg",
+    },
+  ];
+
   return (
-    <div className={styles.pagebody}>
-      <div className={styles.page}>
-        <div className={styles.menuContainer}>
+    <div className={styles.page}>
+      {/* ===== Navbar ===== */}
+      <header className={styles.nav} ref={navRef}>
+        <div className={styles.navInner}>
+          <img
+            src={`${process.env.PUBLIC_URL}/img.jpg`}
+            alt="Campus Compass Lost & Found"
+            className={styles.logo}
+          />
 
-          <div className={styles.menuRow}>
-            <div className={styles.logoBox}>
-              <img src="/img.jpg" alt="App Logo" className={styles.logo} />
-            </div>
+          <button
+            type="button"
+            className={styles.hamburger}
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <FiX /> : <FiMenu />}
+          </button>
 
-            {/* Personal */}
-            <button
-              className={styles.menuBtn}
-              onClick={() => navigate("/profile")}
-            >
-              <div className={styles.leftSec}>
-                <FaUser className={styles.icon} /> Personal
-              </div>
+          <nav className={`${styles.links} ${mobileOpen ? styles.linksOpen : ""}`}>
+            <button type="button" className={styles.linkBtn} onClick={() => go("/profile")}>
+              <FiUser className={styles.linkIcon} /> Personal
             </button>
 
             {/* Lost Item */}
-            <div className={styles.menuItem}>
+            <div className={styles.dropWrap}>
               <button
-                className={styles.menuBtn}
-                onClick={() => setLostMenuOpen(!lostMenuOpen)}
+                type="button"
+                className={`${styles.linkBtn} ${openMenu === "lost" ? styles.linkBtnActive : ""}`}
+                onClick={() => toggleMenu("lost")}
+                aria-expanded={openMenu === "lost"}
               >
-                <div className={styles.leftSec}>
-                  <FaBoxOpen className={styles.icon} /> Lost Item
-                </div>
-                {lostMenuOpen ? <FaCaretUp /> : <FaCaretDown />}
+                <FiPackage className={styles.linkIcon} /> Lost Item
+                <FiChevronDown
+                  className={`${styles.chev} ${openMenu === "lost" ? styles.chevOpen : ""}`}
+                />
               </button>
-
-              {lostMenuOpen && (
-                <div className={styles.subMenu}>
-                  <button
-                    className={styles.subMenuBtn}
-                    onClick={() => navigate("/lost-entry")}
-                  >
-                    Lost Item Form Submission
+              {openMenu === "lost" && (
+                <div className={styles.dropdown}>
+                  <button type="button" className={styles.dropItem} onClick={() => go("/lost-entry")}>
+                    <FiPlusCircle /> Report a lost item
                   </button>
-                  <button
-                    className={styles.subMenuBtn}
-                    onClick={() => navigate("/lost-report")}
-                  >
-                    Lost Item List
+                  <button type="button" className={styles.dropItem} onClick={() => go("/lost-report")}>
+                    <FiList /> View lost items
                   </button>
-                  {/* <button
-                    className={styles.subMenuBtn}
-                    onClick={() => navigate("/lost-search")}
-                  >
-                    Lost Item Search
-                  </button> */}
                 </div>
               )}
             </div>
 
             {/* Found Item */}
-            <div className={styles.menuItem}>
+            <div className={styles.dropWrap}>
               <button
-                className={styles.menuBtn}
-                onClick={() => setFoundMenuOpen(!foundMenuOpen)}
+                type="button"
+                className={`${styles.linkBtn} ${openMenu === "found" ? styles.linkBtnActive : ""}`}
+                onClick={() => toggleMenu("found")}
+                aria-expanded={openMenu === "found"}
               >
-                <div className={styles.leftSec}>
-                  <FaClipboardList className={styles.icon} /> Found Item
-                </div>
-                {foundMenuOpen ? <FaCaretUp /> : <FaCaretDown />}
+                <FiClipboard className={styles.linkIcon} /> Found Item
+                <FiChevronDown
+                  className={`${styles.chev} ${openMenu === "found" ? styles.chevOpen : ""}`}
+                />
               </button>
-
-              {foundMenuOpen && (
-                <div className={styles.subMenu}>
-                  <button
-                    className={styles.subMenuBtn}
-                    onClick={() => navigate("/found-entry")}
-                  >
-                    Found Item Form Submission
+              {openMenu === "found" && (
+                <div className={styles.dropdown}>
+                  <button type="button" className={styles.dropItem} onClick={() => go("/found-entry")}>
+                    <FiPlusCircle /> Report a found item
                   </button>
-                  
-                  <button
-                    className={styles.subMenuBtn}
-                    onClick={() => navigate("/found-report")}
-                  >
-                    Found Item List
+                  <button type="button" className={styles.dropItem} onClick={() => go("/found-report")}>
+                    <FiList /> View found items
                   </button>
                 </div>
               )}
             </div>
 
-            {/* ✅ Chat (ONLY FIX HERE) */}
-            <button
-              className={styles.menuBtn}
-              onClick={() => navigate("/chat-msg")}
-            >
-              <div className={styles.leftSec}>
-                <FaComments className={styles.icon} /> Chat
-              </div>
+            <button type="button" className={styles.linkBtn} onClick={() => go("/chat-msg")}>
+              <FiMessageCircle className={styles.linkIcon} /> Chat
             </button>
 
-            {/* Logout */}
-            <button className={styles.logoutBtn} onClick={handleLogout}>
-              <FaSignOutAlt /> Logout
+            <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
+              <FiLogOut /> Logout
             </button>
+          </nav>
+        </div>
+      </header>
 
+      {/* ===== Main ===== */}
+      <main className={styles.main}>
+        <section className={styles.hero}>
+          <div className={styles.heroText}>
+            <div className={styles.rule} />
+            <h1 className={styles.title}>Welcome, University Students!</h1>
+            <p className={styles.description}>
+              Our mission is simple: to help you find your lost items quickly
+              and report items easily.
+            </p>
+            <div className={styles.buttonRow}>
+              <button type="button" className={styles.primaryBtn} onClick={() => go("/lost-entry")}>
+                Report a lost item
+              </button>
+              <button type="button" className={styles.secondaryBtn} onClick={() => go("/found-report")}>
+                Browse found items
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* FULL BODY RESTORED */}
-      <div className={styles.StudentMenubody}>
-        <div className={styles.leftCard}>
-          <h2 className={styles.title}>WELCOME, UNIVERSITY STUDENTS!</h2>
-          <p className={styles.description}>
-            Our mission is simple: to help you find your lost items quickly and
-            report items easily.
-          </p>
-          <div className={styles.buttonRow}>
-            <button
-              className={styles.primaryBtn}
-              onClick={() => navigate("/lost-entry")}
-            >
-              REPORT A LOST ITEM
-            </button>
-            <button
-              className={styles.secondaryBtn}
-              onClick={() => navigate("/found-report")}
-            >
-              BROWSE FOUND ITEMS
-            </button>
+          <div className={styles.heroImageBox}>
+            <img
+              src={`${process.env.PUBLIC_URL}/gyc.jpg`}
+              alt="Lost & Found"
+              className={styles.heroImage}
+            />
           </div>
-        </div>
+        </section>
 
-        <div className={styles.rightImageBox}>
-          <img src="gyc.jpg" alt="Lost & Found" className={styles.rightImage} />
-        </div>
-      </div>
+        <h2 className={styles.sectionTitle}>Quick actions</h2>
+        <section className={styles.cards}>
+          {quickActions.map((a) => (
+            <button
+              type="button"
+              key={a.title}
+              className={styles.card}
+              onClick={() => go(a.path)}
+            >
+              <span className={styles.cardIcon}>{a.icon}</span>
+              <span className={styles.cardTitle}>{a.title}</span>
+              <span className={styles.cardText}>{a.text}</span>
+              <FiArrowRight className={styles.cardArrow} />
+            </button>
+          ))}
+        </section>
+      </main>
     </div>
   );
 };
