@@ -1,8 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getUserId } from '../../Services/LoginService';
-import { generateId, saveLostItem } from '../../Services/LostItemService';
-import './LostItemEntry.css';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiPackage,
+  FiGrid,
+  FiDroplet,
+  FiTag,
+  FiMapPin,
+  FiCalendar,
+  FiCheckCircle,
+} from "react-icons/fi";
+import { getUserId } from "../../Services/LoginService";
+import { generateId, saveLostItem } from "../../Services/LostItemService";
+import "./LostItemEntry.css";
 
 const emptyForm = {
   lostItemId: "",
@@ -16,112 +26,224 @@ const emptyForm = {
   status: false,
 };
 
+// Today's date in the user's local time zone (YYYY-MM-DD)
+const todayLocal = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().split("T")[0];
+};
+
+const CATEGORIES = [
+  "Electronics",
+  "Books & Stationery",
+  "Clothing",
+  "Accessories",
+  "ID & Cards",
+  "Keys",
+  "Bags",
+  "Other",
+];
+
+const fields = [
+  { name: "lostItemName", label: "Item name", icon: <FiPackage />, placeholder: "e.g. Black backpack", full: true },
+  { name: "category", label: "Category", icon: <FiGrid />, placeholder: "Select or type a category", list: "lf-categories" },
+  { name: "color", label: "Color", icon: <FiDroplet />, placeholder: "e.g. Navy blue" },
+  { name: "brand", label: "Brand", icon: <FiTag />, placeholder: "e.g. Wildcraft" },
+  { name: "lostDate", label: "Date lost", icon: <FiCalendar />, type: "date" },
+  { name: "location", label: "Where did you lose it?", icon: <FiMapPin />, placeholder: "e.g. Library, 2nd floor", full: true },
+];
+
 const LostItemEntry = () => {
   const navigate = useNavigate();
   const [lostItem, setLostItem] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [newId, setNewId] = useState("");
-  const [ldate, setLdate] = useState(new Date().toISOString().split("T")[0]);
+  const [ldate, setLdate] = useState(todayLocal());
   const [userId, setUserId] = useState("");
 
   const initForm = async () => {
-    const idRes = await generateId();
-    const userRes = await getUserId();
-    setNewId(idRes.data);
-    setUserId(userRes.data);
+    try {
+      setLoadError("");
+      const [idRes, userRes] = await Promise.all([generateId(), getUserId()]);
+      setNewId(idRes.data);
+      setUserId(userRes.data);
+    } catch (err) {
+      console.error("Form init error:", err);
+      setLoadError(
+        "We couldn't load the form details. The server may be waking up, so please wait a minute and try again."
+      );
+    }
   };
 
   useEffect(() => {
     initForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onChangeHandler = (e) => {
     setSuccessMsg("");
+    setSubmitError("");
     const { name, value } = e.target;
-    setLostItem(prev => ({ ...prev, [name]: value }));
+    setLostItem((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const onDateChange = (e) => {
+    setSuccessMsg("");
+    setSubmitError("");
+    setLdate(e.target.value);
+  };
+
+  const clearFields = () => {
+    setLostItem(emptyForm);
+    setErrors({});
+    setLdate(todayLocal());
   };
 
   const resetForm = async () => {
-    setLostItem(emptyForm);
-    setErrors({});
+    clearFields();
     setSuccessMsg("");
+    setSubmitError("");
     await initForm();
   };
 
   const lostItemSubmit = async () => {
+    const submittedId = newId;
     const submitData = {
       ...lostItem,
       lostItemId: newId,
       username: userId,
-      lostDate: ldate
+      lostDate: ldate,
     };
 
-    await saveLostItem(submitData);
-    setSuccessMsg("Lost Item Submitted Successfully!");
-    resetForm();
+    setSaving(true);
+    setSubmitError("");
+    setSuccessMsg("");
+    try {
+      await saveLostItem(submitData);
+      clearFields();
+      await initForm();
+      setSuccessMsg(`Your lost item (ID ${submittedId}) was submitted successfully.`);
+    } catch (err) {
+      console.error("Save error:", err);
+      setSubmitError(
+        "We couldn't submit your item. The server may be waking up, so please wait a minute and try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleValidation = (e) => {
     e.preventDefault();
-    let temp = {};
+    const temp = {};
     let valid = true;
 
-    if (!lostItem.lostItemName.trim()) { temp.lostItemName = "Item Name required"; valid = false; }
-    if (!lostItem.category.trim()) { temp.category = "Category required"; valid = false; }
-    if (!lostItem.color.trim()) { temp.color = "Color required"; valid = false; }
-    if (!lostItem.brand.trim()) { temp.brand = "Brand required"; valid = false; }
-    if (!lostItem.location.trim()) { temp.location = "Location required"; valid = false; }
+    if (!lostItem.lostItemName.trim()) { temp.lostItemName = "Item name is required"; valid = false; }
+    if (!lostItem.category.trim()) { temp.category = "Category is required"; valid = false; }
+    if (!lostItem.color.trim()) { temp.color = "Color is required"; valid = false; }
+    if (!lostItem.brand.trim()) { temp.brand = "Brand is required"; valid = false; }
+    if (!lostItem.location.trim()) { temp.location = "Location is required"; valid = false; }
 
     setErrors(temp);
     if (valid) lostItemSubmit();
   };
 
   return (
-    <div className="page-background">
-      <div className="form-card">
-        <h2><u>Lost Item Form Submission</u></h2>
+    <div className="lf-page">
+      {/* Top bar */}
+      <header className="lf-topbar">
+        <div className="lf-topbar-inner">
+          <img
+            src={`${process.env.PUBLIC_URL}/img.jpg`}
+            alt="Campus Compass Lost & Found"
+            className="lf-logo"
+          />
+          <button type="button" className="lf-back" onClick={() => navigate("/StudentMenu")}>
+            <FiArrowLeft /> Back to menu
+          </button>
+        </div>
+      </header>
 
-        <form onSubmit={handleValidation}>
-
-          <label>Generated Item ID:</label>
-          <input className="form-control" value={newId} readOnly />
-
-          <label>Name:</label>
-          <input name="lostItemName" className="form-control" value={lostItem.lostItemName} onChange={onChangeHandler} />
-          {errors.lostItemName && <p className="error-text">{errors.lostItemName}</p>}
-
-          <label>Category:</label>
-          <input name="category" className="form-control" value={lostItem.category} onChange={onChangeHandler} />
-          {errors.category && <p className="error-text">{errors.category}</p>}
-
-          <label>Color:</label>
-          <input name="color" className="form-control" value={lostItem.color} onChange={onChangeHandler} />
-          {errors.color && <p className="error-text">{errors.color}</p>}
-
-          <label>Brand:</label>
-          <input name="brand" className="form-control" value={lostItem.brand} onChange={onChangeHandler} />
-          {errors.brand && <p className="error-text">{errors.brand}</p>}
-
-          <label>Location:</label>
-          <input name="location" className="form-control" value={lostItem.location} onChange={onChangeHandler} />
-          {errors.location && <p className="error-text">{errors.location}</p>}
-
-          <label>Date:</label>
-          <input type="date" className="form-control" value={ldate} onChange={(e) => setLdate(e.target.value)} />
-
-          <div style={{ marginTop: 20 }}>
-            <button className="btn btn-primary">Submit</button>
-            &nbsp;
-            <button className="btn btn-warning" type="button" onClick={resetForm}>New Form</button>
-            &nbsp;
-            <button className="btn btn-success" type="button" onClick={() => navigate('/StudentMenu')}>Return</button>
+      <main className="lf-main">
+        <div className="lf-card">
+          <div className="lf-card-head">
+            <div>
+              <div className="lf-rule" />
+              <h1 className="lf-title">Report a lost item</h1>
+              <p className="lf-subtitle">
+                The more detail you give, the easier it is to match your item.
+              </p>
+            </div>
+            <div className="lf-id">
+              <span className="lf-id-label">Item ID</span>
+              <span className="lf-id-value">{newId || "..."}</span>
+            </div>
           </div>
-        </form>
 
-        {successMsg && <p style={{ color: "green", marginTop: 15 }}>{successMsg}</p>}
-      </div>
+          <form className="lf-form" onSubmit={handleValidation} noValidate>
+            <div className="lf-grid">
+              {fields.map((f) => {
+                const isDate = f.name === "lostDate";
+                return (
+                  <div className={`lf-field ${f.full ? "lf-full" : ""}`} key={f.name}>
+                    <label className="lf-label" htmlFor={f.name}>{f.label}</label>
+                    <div className="lf-input-wrap">
+                      <span className="lf-input-icon">{f.icon}</span>
+                      <input
+                        id={f.name}
+                        name={f.name}
+                        type={f.type || "text"}
+                        list={f.list}
+                        placeholder={f.placeholder}
+                        max={isDate ? todayLocal() : undefined}
+                        className={`lf-input ${errors[f.name] ? "lf-invalid" : ""}`}
+                        value={isDate ? ldate : lostItem[f.name]}
+                        onChange={isDate ? onDateChange : onChangeHandler}
+                      />
+                    </div>
+                    {errors[f.name] && <p className="lf-error">{errors[f.name]}</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            <datalist id="lf-categories">
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+
+            {loadError && <div className="lf-alert" role="alert">{loadError}</div>}
+            {submitError && <div className="lf-alert" role="alert">{submitError}</div>}
+            {successMsg && (
+              <div className="lf-success" role="status">
+                <FiCheckCircle /> {successMsg}
+              </div>
+            )}
+
+            <div className="lf-actions">
+              <button type="submit" className="lf-btn" disabled={saving || !newId}>
+                {saving ? (
+                  <>
+                    <span className="lf-spinner" /> Submitting...
+                  </>
+                ) : (
+                  "Submit lost item"
+                )}
+              </button>
+              <button type="button" className="lf-btn-ghost" onClick={resetForm} disabled={saving}>
+                Clear form
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
     </div>
   );
 };
