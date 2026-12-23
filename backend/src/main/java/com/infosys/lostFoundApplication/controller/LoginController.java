@@ -16,6 +16,10 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/lostfound")
 public class LoginController {
 
+        private boolean isAdmin(HttpSession session) {
+        return "Admin".equals(session.getAttribute("role"));
+    }
+
     @Autowired
     private LostfoundUserService service;
 
@@ -39,21 +43,22 @@ public class LoginController {
     }
 
 
-    @PostMapping("/register")
-public ResponseEntity<String> register(@RequestBody LostfoundUser user) {
+       @PostMapping("/register")
+    public ResponseEntity<String> register(@RequestBody LostfoundUser user) {
 
-    if (user.getUsername() == null || user.getUsername().trim().isEmpty()) {
-        return ResponseEntity.badRequest().body("Username is required.");
+        if (user.getUsername() == null || user.getUsername().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Username is required.");
+        }
+
+        if (service.usernameExists(user.getUsername())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Username already exists. Please choose another one.");
+        }
+
+        user.setRole("Student"); // public sign-ups are always students
+        service.save(user);
+        return ResponseEntity.ok("Registered");
     }
-
-    if (service.usernameExists(user.getUsername())) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("Username already exists. Please choose another one.");
-    }
-
-    service.save(user);
-    return ResponseEntity.ok("Registered");
-}
 
     @GetMapping("/me")
     public LostfoundUser me() {
@@ -76,14 +81,21 @@ public ResponseEntity<String> register(@RequestBody LostfoundUser user) {
     }
     
  // 🔧 FIXED: This endpoint was missing — REQUIRED for StudentList.jsx
-    @GetMapping("/student")
-    public List<LostfoundUser> getAllStudents() {
-        return service.getAllStudents();
+     @GetMapping("/student")
+    public ResponseEntity<?> getAllStudents(HttpSession session) {
+        if (!isAdmin(session)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
+        }
+        return ResponseEntity.ok(service.getAllStudents());
     }
     
  // 🔧 FIXED: Required for delete button in StudentList.jsx
     @DeleteMapping("/login/{username}")
-    public void deleteStudent(@PathVariable String username) {
+    public ResponseEntity<String> deleteStudent(@PathVariable String username, HttpSession session) {
+        if (!isAdmin(session)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
+        }
         service.deleteUser(username);
+        return ResponseEntity.ok("Deleted");
     }
 }

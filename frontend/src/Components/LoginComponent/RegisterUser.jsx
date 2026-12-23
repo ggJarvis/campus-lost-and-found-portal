@@ -267,7 +267,6 @@ const RegisterUser = () => {
                   >
                     <option value="" disabled>Select your role</option>
                     <option value="Student">Student</option>
-                    <option value="Admin">Admin</option>
                   </select>
                 </div>
                 {errors.role && <p className="lp-field-error">{errors.role}</p>}

@@ -2,7 +2,7 @@ package com.infosys.lostFoundApplication.bean;
 
 import java.util.ArrayList;
 import java.util.Collection;
-
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 
@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 public class LostfoundUser extends User{
 	@Id
 	private String username;
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	private String password;
 	private String personalName;
 	private String email;
