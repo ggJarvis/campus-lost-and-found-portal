@@ -209,7 +209,7 @@ const LostItemsReport = () => {
                     <th>Date lost</th>
                     {isAdmin && <th>Reported by</th>}
                     <th>Status</th>
-                    <th>Action</th>
+                    {isAdmin && <th>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -228,17 +228,19 @@ const LostItemsReport = () => {
                           {item.status ? "Found" : "Not found"}
                         </span>
                       </td>
-                      <td>
-                        {!item.status && (
-                          <button
-                            type="button"
-                            className="lr-match-btn"
-                            onClick={() => openSmartMatch(item.lostItemId)}
-                          >
-                            <FiZap /> Smart match
-                          </button>
-                        )}
-                      </td>
+                                            {isAdmin && (
+                        <td>
+                          {!item.status && (
+                            <button
+                              type="button"
+                              className="lr-match-btn"
+                              onClick={() => openSmartMatch(item.lostItemId)}
+                            >
+                              <FiZap /> Smart match
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -16,9 +16,7 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/lostfound")
 public class LoginController {
 
-        private boolean isAdmin(HttpSession session) {
-        return "Admin".equals(session.getAttribute("role"));
-    }
+
 
     @Autowired
     private LostfoundUserService service;
@@ -79,22 +77,29 @@ public class LoginController {
     public void logout(HttpSession session) {
         session.invalidate();
     }
-    
- // 🔧 FIXED: This endpoint was missing — REQUIRED for StudentList.jsx
-     @GetMapping("/student")
-    public ResponseEntity<?> getAllStudents(HttpSession session) {
-        if (!isAdmin(session)) {
+
+    // Returns null when the caller is an admin, otherwise the error response to send back
+    private ResponseEntity<String> checkAdmin(HttpSession session) {
+        if (session.getAttribute("userId") == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
+        }
+        if (!"Admin".equals(session.getAttribute("role"))) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
         }
-        return ResponseEntity.ok(service.getAllStudents());
+        return null;
     }
     
- // 🔧 FIXED: Required for delete button in StudentList.jsx
+  @GetMapping("/student")
+    public ResponseEntity<?> getAllStudents(HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+        return ResponseEntity.ok(service.getAllStudents());
+    }
+
     @DeleteMapping("/login/{username}")
     public ResponseEntity<String> deleteStudent(@PathVariable String username, HttpSession session) {
-        if (!isAdmin(session)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
-        }
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
         service.deleteUser(username);
         return ResponseEntity.ok("Deleted");
     }

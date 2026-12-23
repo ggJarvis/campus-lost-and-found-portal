@@ -1,9 +1,8 @@
 package com.infosys.lostFoundApplication.controller;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,12 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.infosys.lostFoundApplication.bean.FoundItem;
-import com.infosys.lostFoundApplication.bean.FoundItemDTO;
 import com.infosys.lostFoundApplication.bean.LostItem;
 import com.infosys.lostFoundApplication.dao.FoundItemDao;
 import com.infosys.lostFoundApplication.dao.LostItemDao;
 import com.infosys.lostFoundApplication.service.FoundItemService;
 import com.infosys.lostFoundApplication.service.LostfoundUserService;
+
+import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/lostfound/")
@@ -27,7 +27,7 @@ public class FoundItemController {
 
     @Autowired
     private FoundItemDao foundItemDao;
-    
+
     @Autowired
     private LostItemDao lostItemDao;
 
@@ -37,46 +37,101 @@ public class FoundItemController {
     @Autowired
     private FoundItemService foundService;
 
-    // Save a new found items
+    // Returns null when logged in, otherwise the error response to send back
+    private ResponseEntity<String> checkLoggedIn(HttpSession session) {
+        if (session.getAttribute("userId") == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
+        }
+        return null;
+    }
+
+    // Returns null when the caller is an admin, otherwise the error response to send back
+    private ResponseEntity<String> checkAdmin(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+        if (!"Admin".equals(session.getAttribute("role"))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
+        }
+        return null;
+    }
+
+    // Save a new found item
     @PostMapping("/found")
-    public void saveFoundItem(@RequestBody FoundItem foundItem) {
+    public ResponseEntity<String> saveFoundItem(@RequestBody FoundItem foundItem, HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        // the owner always comes from the login session, never from the request
+        foundItem.setUsername((String) session.getAttribute("userId"));
         foundItemDao.saveFoundItem(foundItem);
+        return ResponseEntity.ok("Saved");
     }
 
     // Get all found items
     @GetMapping("/found")
-    public List<FoundItem> getAllFoundItems() {
-        return foundItemDao.getAllFoundItems();
+    public ResponseEntity<?> getAllFoundItems(HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
+        return ResponseEntity.ok(foundItemDao.getAllFoundItems());
     }
 
     @GetMapping("/found/{id}")
-    public FoundItem getFoundItemById(@PathVariable String id) {
-        return foundItemDao.getFoundItemById(id);
+    public ResponseEntity<?> getFoundItemById(@PathVariable String id, HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        FoundItem item = foundItemDao.getFoundItemById(id);
+        boolean admin = "Admin".equals(session.getAttribute("role"));
+        boolean owner = item != null && session.getAttribute("userId").equals(item.getUsername());
+        if (item != null && !admin && !owner) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You can only view your own items.");
+        }
+        return ResponseEntity.ok(item);
     }
 
     @DeleteMapping("/found/{id}")
-    public void deleteFoundItemById(@PathVariable String id) {
+    public ResponseEntity<String> deleteFoundItemById(@PathVariable String id, HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
         foundItemDao.deleteFoundItemById(id);
+        return ResponseEntity.ok("Deleted");
     }
+
     @PutMapping("/found")
-    public void updateFoundItem(@RequestBody FoundItem foundItem) {
+    public ResponseEntity<String> updateFoundItem(@RequestBody FoundItem foundItem, HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
         foundItemDao.saveFoundItem(foundItem);
+        return ResponseEntity.ok("Updated");
     }
 
     @GetMapping("/found-id")
-    public String generateId() {
-        return foundService.generateFoundItemId();
-    }
-    @GetMapping("/found-user")
-    public List<FoundItem> getFoundItemsByUsername() {
-        String userId = userService.getUserId();
-        return foundItemDao.getFoundItemsByUsername(userId);
-    }
-    
-    @GetMapping("/found-id/{id}")
-    public List<FoundItemDTO> getFoundItemsByLostItem(@PathVariable String id){
-        LostItem lostItem=lostItemDao.getLostItemById(id);
-        return foundService.collectFoundItems(lostItem);
+    public ResponseEntity<?> generateId(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        return ResponseEntity.ok(foundService.generateFoundItemId());
     }
 
+    @GetMapping("/found-user")
+    public ResponseEntity<?> getFoundItemsByUsername(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        String userId = userService.getUserId();
+        return ResponseEntity.ok(foundItemDao.getFoundItemsByUsername(userId));
+    }
+
+    // Smart search: found items that could match a lost item (admin only)
+    @GetMapping("/found-id/{id}")
+    public ResponseEntity<?> getFoundItemsByLostItem(@PathVariable String id, HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
+        LostItem lostItem = lostItemDao.getLostItemById(id);
+        return ResponseEntity.ok(foundService.collectFoundItems(lostItem));
+    }
 }

@@ -1,9 +1,8 @@
 package com.infosys.lostFoundApplication.controller;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,55 +17,104 @@ import com.infosys.lostFoundApplication.dao.LostItemDao;
 import com.infosys.lostFoundApplication.service.LostItemService;
 import com.infosys.lostFoundApplication.service.LostfoundUserService;
 
+import jakarta.servlet.http.HttpSession;
+
 @RestController
 @RequestMapping("/lostfound/")
 public class LostItemController {
 
-	@Autowired
-	private LostItemDao lostItemDao;
-	
-	@Autowired
-	private LostfoundUserService service;
-	@Autowired
-	private LostItemService lostService;
-	
-	@PostMapping("/lost")
-	public void saveLostItem(@RequestBody LostItem lostItem) {
-		lostItemDao.saveLostItem(lostItem);
+    @Autowired
+    private LostItemDao lostItemDao;
 
-	}
+    @Autowired
+    private LostfoundUserService service;
 
-	@GetMapping("/lost")
-	public List<LostItem> getAllLostItems() {
-		return lostItemDao.getAllLostItems();
-	}
+    @Autowired
+    private LostItemService lostService;
 
-	@GetMapping("/lost/{id}")
-	public LostItem getLostItemById(@PathVariable String id) {
-		return lostItemDao.getLostItemById(id);
-	}
+    // Returns null when logged in, otherwise the error response to send back
+    private ResponseEntity<String> checkLoggedIn(HttpSession session) {
+        if (session.getAttribute("userId") == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
+        }
+        return null;
+    }
 
-	@DeleteMapping("/lost/{id}")
-	public void deleteLostItemById(@PathVariable String id) {
-		lostItemDao.deleteLostItemById(id);
+    // Returns null when the caller is an admin, otherwise the error response to send back
+    private ResponseEntity<String> checkAdmin(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+        if (!"Admin".equals(session.getAttribute("role"))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin access required.");
+        }
+        return null;
+    }
 
-	}
+    @PostMapping("/lost")
+    public ResponseEntity<String> saveLostItem(@RequestBody LostItem lostItem, HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
 
-	@PutMapping("/lost")
-	public void updateLostItem(@RequestBody LostItem lostItem) {
-		lostItemDao.saveLostItem(lostItem);
+        // the owner always comes from the login session, never from the request
+        lostItem.setUsername((String) session.getAttribute("userId"));
+        lostItemDao.saveLostItem(lostItem);
+        return ResponseEntity.ok("Saved");
+    }
 
-	}
+    @GetMapping("/lost")
+    public ResponseEntity<?> getAllLostItems(HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
 
-	@GetMapping("/lost-id")
-	public String generateId() {
-		return lostService.generateLostItemId();
-		
-	}
-	
-	@GetMapping("/lost-user")
-	List<LostItem> getLostItemsByUsername(){
-		String userId=service.getUserId();
-		return lostItemDao.getLostItemsByUsername(userId);
-	}
+        return ResponseEntity.ok(lostItemDao.getAllLostItems());
+    }
+
+    @GetMapping("/lost/{id}")
+    public ResponseEntity<?> getLostItemById(@PathVariable String id, HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        LostItem item = lostItemDao.getLostItemById(id);
+        boolean admin = "Admin".equals(session.getAttribute("role"));
+        boolean owner = item != null && session.getAttribute("userId").equals(item.getUsername());
+        if (item != null && !admin && !owner) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You can only view your own items.");
+        }
+        return ResponseEntity.ok(item);
+    }
+
+    @DeleteMapping("/lost/{id}")
+    public ResponseEntity<String> deleteLostItemById(@PathVariable String id, HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
+        lostItemDao.deleteLostItemById(id);
+        return ResponseEntity.ok("Deleted");
+    }
+
+    @PutMapping("/lost")
+    public ResponseEntity<String> updateLostItem(@RequestBody LostItem lostItem, HttpSession session) {
+        ResponseEntity<String> denied = checkAdmin(session);
+        if (denied != null) return denied;
+
+        lostItemDao.saveLostItem(lostItem);
+        return ResponseEntity.ok("Updated");
+    }
+
+    @GetMapping("/lost-id")
+    public ResponseEntity<?> generateId(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        return ResponseEntity.ok(lostService.generateLostItemId());
+    }
+
+    @GetMapping("/lost-user")
+    public ResponseEntity<?> getLostItemsByUsername(HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
+        if (denied != null) return denied;
+
+        String userId = service.getUserId();
+        return ResponseEntity.ok(lostItemDao.getLostItemsByUsername(userId));
+    }
 }
