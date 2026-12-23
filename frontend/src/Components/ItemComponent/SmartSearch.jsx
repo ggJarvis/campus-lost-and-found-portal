@@ -1,148 +1,277 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useParams } from "react-router-dom";
-import "./SmartSearch.css";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiCheck,
+  FiCheckCircle,
+  FiAlertCircle,
+  FiInbox,
+} from "react-icons/fi";
 import { getLostItemById } from "../../Services/LostItemService";
 import { getFoundItemsByLostItem } from "../../Services/FoundItemService";
 import { saveMatchItem } from "../../Services/MatchItemService";
+import "./SmartSearch.css";
+
+const formatDate = (value) => {
+  if (!value) return "-";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
 
 const SmartSearch = () => {
-
   const { lostItemId } = useParams();
+  const navigate = useNavigate();
 
   const [lostItem, setLostItem] = useState(null);
   const [foundItems, setFoundItems] = useState([]);
-  const [noMatch, setNoMatch] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const search = useCallback(async () => {
-    try {
-      setNoMatch(false);
-      setLostItem(null);
-      setFoundItems([]);
+  const [pendingId, setPendingId] = useState(null); // found item awaiting confirmation
+  const [savingId, setSavingId] = useState(null);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [matchError, setMatchError] = useState("");
 
-      const lostRes = await getLostItemById(lostItemId);
-      setLostItem(lostRes.data);
+  const search = useCallback(
+    async (showSpinner = true) => {
+      if (showSpinner) setLoading(true);
+      setLoadError("");
+      try {
+        const lostRes = await getLostItemById(lostItemId);
+        setLostItem(lostRes.data);
 
-      const foundRes = await getFoundItemsByLostItem(lostItemId);
-      if (foundRes.data.length === 0) {
-        setNoMatch(true);
+        const foundRes = await getFoundItemsByLostItem(lostItemId);
+        setFoundItems(Array.isArray(foundRes.data) ? foundRes.data : []);
+      } catch (err) {
+        console.error("Smart search error:", err);
+        setLoadError(
+          "We couldn't load the search results. The server may be waking up, so please wait a minute and try again."
+        );
+      } finally {
+        setLoading(false);
       }
-      setFoundItems(foundRes.data);
+    },
+    [lostItemId]
+  );
 
-    } catch (error) {
-      setNoMatch(true);
-    }
-  }, [lostItemId]);
-
-  // 🚀 Auto-run when page loads
   useEffect(() => {
-    if (lostItemId) search();
+    if (lostItemId) search(true);
   }, [lostItemId, search]);
 
   const confirmMatch = async (found) => {
+    setSavingId(found.foundItemId);
+    setMatchError("");
+    setSuccessMsg("");
+
     const match = {
       lostItemId: lostItem.lostItemId,
       foundItemId: found.foundItemId,
       itemName: lostItem.lostItemName,
       category: lostItem.category,
       lostUsername: lostItem.username,
-      foundUsername: found.username
+      foundUsername: found.username,
     };
 
-    await saveMatchItem(match);
-    alert("Match saved successfully!");
-    search();
+    try {
+      await saveMatchItem(match);
+      setPendingId(null);
+      setSuccessMsg(
+        `Match saved. Lost item ${lostItem.lostItemId} is now matched with found item ${found.foundItemId}.`
+      );
+      await search(false);
+    } catch (err) {
+      console.error("Save match error:", err);
+      setMatchError(
+        "We couldn't save the match. Please check your connection and try again."
+      );
+    } finally {
+      setSavingId(null);
+    }
   };
 
+  const details = lostItem
+    ? [
+        ["Item ID", lostItem.lostItemId],
+        ["Item", lostItem.lostItemName],
+        ["Category", lostItem.category],
+        ["Color", lostItem.color],
+        ["Brand", lostItem.brand],
+        ["Location", lostItem.location],
+        ["Date lost", formatDate(lostItem.lostDate)],
+        ["Reported by", lostItem.username],
+      ]
+    : [];
+
   return (
-    <div className="smart-container">
-      <div className="smart-card">
-
-        <div className="smart-title">
-          Smart Search — Lost & Found Items
+    <div className="ss-page">
+      <header className="ss-topbar">
+        <div className="ss-topbar-inner">
+          <img
+            src={`${process.env.PUBLIC_URL}/img.jpg`}
+            alt="Campus Compass Lost & Found"
+            className="ss-logo"
+          />
+          <button type="button" className="ss-back" onClick={() => navigate("/lost-report")}>
+            <FiArrowLeft /> Back to lost items
+          </button>
         </div>
+      </header>
 
-        {noMatch && (
-          <h4 style={{ textAlign: "center", color: "red" }}>
-            No matching found items available at the moment.
-          </h4>
+      <main className="ss-main">
+        <div className="ss-rule" />
+        <h1 className="ss-title">Smart match</h1>
+        <p className="ss-subtitle">
+          Found items that could belong to this lost item. Confirm a match when you are sure.
+        </p>
+
+        {successMsg && (
+          <div className="ss-success" role="status">
+            <FiCheckCircle /> {successMsg}
+          </div>
+        )}
+        {matchError && (
+          <div className="ss-alert" role="alert">
+            {matchError}
+          </div>
         )}
 
-        {lostItem && (
-          <>
-            <h3 className="section-title">Lost Item</h3>
-            <table className="table table-bordered">
-              <thead className="table-primary">
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Color</th>
-                  <th>Brand</th>
-                  <th>Location</th>
-                  <th>Date</th>
-                  <th>User</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{lostItem.lostItemId}</td>
-                  <td>{lostItem.lostItemName}</td>
-                  <td>{lostItem.category}</td>
-                  <td>{lostItem.color}</td>
-                  <td>{lostItem.brand}</td>
-                  <td>{lostItem.location}</td>
-                  <td>{lostItem.lostDate}</td>
-                  <td>{lostItem.username}</td>
-                </tr>
-              </tbody>
-            </table>
-          </>
+        {loading && (
+          <section className="ss-panel">
+            <div className="ss-state">
+              <span className="ss-spinner" />
+              <p>Searching for matches...</p>
+            </div>
+          </section>
         )}
 
-        {foundItems.length > 0 && (
+        {!loading && loadError && (
+          <section className="ss-panel">
+            <div className="ss-state">
+              <FiAlertCircle className="ss-state-icon ss-state-error" />
+              <p>{loadError}</p>
+              <button type="button" className="ss-retry" onClick={() => search(true)}>
+                Try again
+              </button>
+            </div>
+          </section>
+        )}
+
+        {!loading && !loadError && lostItem && (
           <>
-            <h3 className="section-title">Matching Found Items</h3>
-            <table className="table table-bordered">
-              <thead className="table-success">
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Color</th>
-                  <th>Brand</th>
-                  <th>Location</th>
-                  <th>Date</th>
-                  <th>User</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {foundItems.map((item) => (
-                  <tr key={item.foundItemId}>
-                    <td>{item.foundItemId}</td>
-                    <td>{item.foundItemName}</td>
-                    <td>{item.category}</td>
-                    <td>{item.color}</td>
-                    <td>{item.brand}</td>
-                    <td>{item.location}</td>
-                    <td>{item.foundDate}</td>
-                    <td>{item.username}</td>
-                    <td>
-                      <button
-                        className="btn btn-success"
-                        onClick={() => confirmMatch(item)}
-                      >
-                        Match
-                      </button>
-                    </td>
-                  </tr>
+            {/* Lost item details */}
+            <section className="ss-panel">
+              <div className="ss-panel-head">
+                <h2 className="ss-panel-title">Lost item</h2>
+                <span className={`ss-pill ${lostItem.status ? "ss-pill-ok" : "ss-pill-wait"}`}>
+                  {lostItem.status ? "Found" : "Not found"}
+                </span>
+              </div>
+              <dl className="ss-details">
+                {details.map(([label, value]) => (
+                  <div className="ss-detail" key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value || "-"}</dd>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </dl>
+            </section>
+
+            {/* Matches */}
+            <section className="ss-panel">
+              <div className="ss-panel-head">
+                <h2 className="ss-panel-title">Possible matches</h2>
+                <span className="ss-count">{foundItems.length}</span>
+              </div>
+
+              {foundItems.length === 0 ? (
+                <div className="ss-state">
+                  <FiInbox className="ss-state-icon" />
+                  <p>No matching found items are available at the moment.</p>
+                </div>
+              ) : (
+                <div className="ss-table-wrap">
+                  <table className="ss-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Item</th>
+                        <th>Category</th>
+                        <th>Color</th>
+                        <th>Brand</th>
+                        <th>Location</th>
+                        <th>Date found</th>
+                        <th>Found by</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {foundItems.map((item) => {
+                        const isPending = pendingId === item.foundItemId;
+                        const isSaving = savingId === item.foundItemId;
+                        return (
+                          <tr key={item.foundItemId}>
+                            <td className="ss-mono">{item.foundItemId}</td>
+                            <td className="ss-strong">{item.foundItemName}</td>
+                            <td>{item.category}</td>
+                            <td>{item.color}</td>
+                            <td>{item.brand}</td>
+                            <td>{item.location}</td>
+                            <td className="ss-nowrap">{formatDate(item.foundDate)}</td>
+                            <td>{item.username}</td>
+                            <td>
+                              {!isPending ? (
+                                <button
+                                  type="button"
+                                  className="ss-match-btn"
+                                  disabled={savingId !== null}
+                                  onClick={() => {
+                                    setMatchError("");
+                                    setSuccessMsg("");
+                                    setPendingId(item.foundItemId);
+                                  }}
+                                >
+                                  <FiCheck /> Match
+                                </button>
+                              ) : (
+                                <div className="ss-confirm">
+                                  <button
+                                    type="button"
+                                    className="ss-confirm-btn"
+                                    disabled={isSaving}
+                                    onClick={() => confirmMatch(item)}
+                                  >
+                                    {isSaving ? (
+                                      <>
+                                        <span className="ss-spinner-sm" /> Saving
+                                      </>
+                                    ) : (
+                                      "Confirm"
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="ss-cancel-btn"
+                                    disabled={isSaving}
+                                    onClick={() => setPendingId(null)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           </>
         )}
-
-      </div>
+      </main>
     </div>
   );
 };
