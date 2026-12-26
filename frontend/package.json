@@ -1,5 +1,4 @@
 {
-  "proxy": "https://lostfound-backend-latest-hezg.onrender.com",
   "name": "lostfound-front",
   "version": "0.1.0",
   "private": true,
