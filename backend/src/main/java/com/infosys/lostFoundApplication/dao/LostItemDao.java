@@ -11,5 +11,6 @@ public interface LostItemDao {
 	public void deleteLostItemById(String lostItemId);
 	public String getLastId();
 	public List<LostItem> getLostItemsByUsername(String username);
+    public boolean existsById(String lostItemId);
 	
 }

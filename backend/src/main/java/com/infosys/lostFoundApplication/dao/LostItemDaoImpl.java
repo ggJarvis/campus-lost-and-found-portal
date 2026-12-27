@@ -20,6 +20,11 @@ public class LostItemDaoImpl implements LostItemDao {
 	}
 
 	@Override
+	public boolean existsById(String lostItemId) {
+		return repository.existsById(lostItemId);
+	}
+
+	@Override
 	public List<LostItem> getAllLostItems() {
 		// TODO Auto-generated method stub
 		return repository.findAll();

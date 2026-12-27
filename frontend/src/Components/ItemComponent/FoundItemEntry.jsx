@@ -125,14 +125,18 @@ const FoundItemEntry = () => {
     setSubmitError("");
     setSuccessMsg("");
     try {
-      await saveFoundItem(submitData);
+      const res = await saveFoundItem(submitData);
+      const savedId = typeof res?.data === "string" && res.data ? res.data : submittedId;
       clearFields();
       await initForm();
-      setSuccessMsg(`The found item (ID ${submittedId}) was submitted successfully.`);
+      setSuccessMsg(`The found item (ID ${savedId}) was submitted successfully.`);
     } catch (err) {
       console.error("Save error:", err);
+      const data = err?.response?.data;
       setSubmitError(
-        "We couldn't submit this item. The server may be waking up, so please wait a minute and try again."
+        err?.response?.status === 400 && typeof data === "string"
+          ? data
+          : "We couldn't submit this item. The server may be waking up, so please wait a minute and try again."
       );
     } finally {
       setSaving(false);

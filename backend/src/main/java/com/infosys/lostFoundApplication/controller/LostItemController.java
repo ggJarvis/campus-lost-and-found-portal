@@ -55,10 +55,12 @@ public class LostItemController {
         ResponseEntity<String> denied = checkLoggedIn(session);
         if (denied != null) return denied;
 
-        // the owner always comes from the login session, never from the request
-        lostItem.setUsername((String) session.getAttribute("userId"));
-        lostItemDao.saveLostItem(lostItem);
-        return ResponseEntity.ok("Saved");
+        try {
+            LostItem saved = lostService.createLostItem(lostItem, (String) session.getAttribute("userId"));
+            return ResponseEntity.ok(saved.getLostItemId());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @GetMapping("/lost")
@@ -97,6 +99,9 @@ public class LostItemController {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
 
+        if (lostItem.getLostItemId() == null || !lostItemDao.existsById(lostItem.getLostItemId())) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
+        }
         lostItemDao.saveLostItem(lostItem);
         return ResponseEntity.ok("Updated");
     }

@@ -61,11 +61,14 @@ public class FoundItemController {
         ResponseEntity<String> denied = checkLoggedIn(session);
         if (denied != null) return denied;
 
-        // the owner always comes from the login session, never from the request
-        foundItem.setUsername((String) session.getAttribute("userId"));
-        foundItemDao.saveFoundItem(foundItem);
-        return ResponseEntity.ok("Saved");
+        try {
+            FoundItem saved = foundService.createFoundItem(foundItem, (String) session.getAttribute("userId"));
+            return ResponseEntity.ok(saved.getFoundItemId());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
+
 
     // Get all found items
     @GetMapping("/found")
@@ -104,6 +107,10 @@ public class FoundItemController {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
 
+        if (foundItem.getFoundItemId() == null
+                || foundItemDao.getFoundItemById(foundItem.getFoundItemId()) == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
+        }
         foundItemDao.saveFoundItem(foundItem);
         return ResponseEntity.ok("Updated");
     }
