@@ -27,3 +27,11 @@ export const getAllStudents = () =>
 
 export const deleteStudent = (username) =>
   axios.delete(`${BASE_URL}/login/${username}`);
+
+// Edit own name and email: { personalName, email }
+export const updateProfile = (data) =>
+  axios.put(`${BASE_URL}/profile`, data);
+
+// Change own password: { currentPassword, newPassword }
+export const changePassword = (data) =>
+  axios.put(`${BASE_URL}/password`, data);

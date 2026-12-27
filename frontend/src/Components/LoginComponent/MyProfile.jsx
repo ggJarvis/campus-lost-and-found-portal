@@ -2,6 +2,10 @@ import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiArrowLeft,
+  FiUser,
+  FiLock,
+  FiEye,
+  FiEyeOff,
   FiMail,
   FiAtSign,
   FiCopy,
@@ -20,10 +24,31 @@ import {
   FiArrowRight,
   FiInbox,
 } from "react-icons/fi";
-import { getUserDetails, logoutUser } from "../../Services/LoginService";
+import {
+  getUserDetails,
+  logoutUser,
+  updateProfile,
+  changePassword,
+} from "../../Services/LoginService";
 import { getLostItemsByUsername } from "../../Services/LostItemService";
 import { getFoundItemsByUsername } from "../../Services/FoundItemService";
 import styles from "./MyProfile.module.css";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Show the server's message for a 400, a generic one for anything else
+const serverMessage = (err, fallback) => {
+  const data = err?.response?.data;
+  if (
+    err?.response?.status === 400 &&
+    typeof data === "string" &&
+    data.trim() &&
+    !data.trim().startsWith("<")
+  ) {
+    return data;
+  }
+  return fallback;
+};
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -54,6 +79,22 @@ const MyProfile = () => {
   const [copied, setCopied] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  // Account settings
+  const [tab, setTab] = useState("details"); // details | password
+
+  const [profileForm, setProfileForm] = useState({ personalName: "", email: "" });
+  const [profileErrors, setProfileErrors] = useState({});
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState("");
+  const [profileError, setProfileError] = useState("");
+
+  const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
+  const [pwErrors, setPwErrors] = useState({});
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [showPw, setShowPw] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -62,6 +103,10 @@ const MyProfile = () => {
       const data = res.data;
       if (data && typeof data === "object" && data.username) {
         setUser(data);
+        setProfileForm({
+          personalName: data.personalName || "",
+          email: data.email || "",
+        });
       } else {
         setError("auth"); // an empty reply means there is no active session
       }
@@ -123,6 +168,132 @@ const MyProfile = () => {
     }
   };
 
+  // ---------- Personal details ----------
+  const onProfileChange = (e) => {
+    const { name, value } = e.target;
+    setProfileForm((p) => ({ ...p, [name]: value }));
+    if (profileErrors[name]) setProfileErrors((p) => ({ ...p, [name]: "" }));
+    setProfileMsg("");
+    setProfileError("");
+  };
+
+  const detailsChanged =
+    !!user &&
+    (profileForm.personalName.trim() !== (user.personalName || "") ||
+      profileForm.email.trim() !== (user.email || ""));
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    const name = profileForm.personalName.trim();
+    const email = profileForm.email.trim();
+
+    const errs = {};
+    if (!name) errs.personalName = "Full name is required";
+    else if (name.length > 100) errs.personalName = "Full name is too long";
+    if (!email) errs.email = "Email is required";
+    else if (!EMAIL_PATTERN.test(email)) errs.email = "Invalid email format";
+    else if (email.length > 100) errs.email = "Email is too long";
+    setProfileErrors(errs);
+    if (Object.keys(errs).length) return;
+
+    setProfileSaving(true);
+    setProfileMsg("");
+    setProfileError("");
+    try {
+      const res = await updateProfile({ personalName: name, email });
+      const data = res.data && typeof res.data === "object" ? res.data : {};
+      const savedName = data.personalName ?? name;
+      const savedEmail = data.email ?? email;
+      setUser((prev) => ({ ...prev, personalName: savedName, email: savedEmail }));
+      setProfileForm({ personalName: savedName, email: savedEmail });
+      setProfileMsg("Your details were updated.");
+    } catch (err) {
+      console.error("Update profile error:", err);
+      setProfileError(
+        serverMessage(
+          err,
+          "We couldn't save your details. The server may be waking up, so please wait a minute and try again."
+        )
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  // ---------- Password ----------
+  const onPwChange = (e) => {
+    const { name, value } = e.target;
+    setPwForm((p) => ({ ...p, [name]: value }));
+    if (pwErrors[name]) setPwErrors((p) => ({ ...p, [name]: "" }));
+    setPwMsg("");
+    setPwError("");
+  };
+
+  const savePassword = async (e) => {
+    e.preventDefault();
+
+    const errs = {};
+    if (!pwForm.current) errs.current = "Enter your current password";
+    if (!pwForm.next) errs.next = "Enter a new password";
+    else if (pwForm.next.length < 5 || pwForm.next.length > 10)
+      errs.next = "Password must be 5-10 characters long";
+    else if (pwForm.next === pwForm.current)
+      errs.next = "New password must be different from the current one";
+    if (!pwForm.confirm) errs.confirm = "Please confirm the new password";
+    else if (pwForm.confirm !== pwForm.next) errs.confirm = "Passwords do not match";
+    setPwErrors(errs);
+    if (Object.keys(errs).length) return;
+
+    setPwSaving(true);
+    setPwMsg("");
+    setPwError("");
+    try {
+      await changePassword({ currentPassword: pwForm.current, newPassword: pwForm.next });
+      setPwForm({ current: "", next: "", confirm: "" });
+      setShowPw(false);
+      setPwMsg("Your password was changed. Use the new one the next time you sign in.");
+    } catch (err) {
+      console.error("Change password error:", err);
+      setPwError(
+        serverMessage(
+          err,
+          "We couldn't change your password. The server may be waking up, so please wait a minute and try again."
+        )
+      );
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const pwField = (id, label, name, autoComplete, placeholder) => (
+    <div className={styles.field}>
+      <label className={styles.fieldLabel} htmlFor={id}>{label}</label>
+      <div className={styles.inputWrap}>
+        <FiLock className={styles.inputIcon} />
+        <input
+          id={id}
+          name={name}
+          type={showPw ? "text" : "password"}
+          className={`${styles.input} ${styles.inputPw} ${pwErrors[name] ? styles.inputInvalid : ""}`}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          value={pwForm[name]}
+          onChange={onPwChange}
+        />
+        <button
+          type="button"
+          className={styles.eye}
+          onClick={() => setShowPw(!showPw)}
+          aria-label={showPw ? "Hide passwords" : "Show passwords"}
+        >
+          {showPw ? <FiEyeOff /> : <FiEye />}
+        </button>
+      </div>
+      {pwErrors[name] && <p className={styles.fieldError}>{pwErrors[name]}</p>}
+    </div>
+  );
+
+  // ---------- Stats and activity ----------
   const resolved = lost.filter((i) => i.status).length + found.filter((i) => i.status).length;
   const showCounts = activityState === "ready";
 
@@ -383,6 +554,162 @@ const MyProfile = () => {
                   </section>
                 </>
               )}
+
+              {/* ===== Account settings ===== */}
+              <section className={styles.panel}>
+                <div className={styles.panelHead}>
+                  <h2 className={styles.panelTitle}>Account settings</h2>
+                  <div className={styles.tabs} role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === "details"}
+                      className={`${styles.tab} ${tab === "details" ? styles.tabActive : ""}`}
+                      onClick={() => setTab("details")}
+                    >
+                      Personal details
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === "password"}
+                      className={`${styles.tab} ${tab === "password" ? styles.tabActive : ""}`}
+                      onClick={() => setTab("password")}
+                    >
+                      Password
+                    </button>
+                  </div>
+                </div>
+
+                <div className={styles.settingsBody}>
+                  {tab === "details" && (
+                    <form onSubmit={saveProfile} noValidate>
+                      <div className={styles.formGrid}>
+                        <div className={styles.field}>
+                          <label className={styles.fieldLabel} htmlFor="personalName">
+                            Full name
+                          </label>
+                          <div className={styles.inputWrap}>
+                            <FiUser className={styles.inputIcon} />
+                            <input
+                              id="personalName"
+                              name="personalName"
+                              type="text"
+                              className={`${styles.input} ${
+                                profileErrors.personalName ? styles.inputInvalid : ""
+                              }`}
+                              placeholder="Your full name"
+                              autoComplete="name"
+                              value={profileForm.personalName}
+                              onChange={onProfileChange}
+                            />
+                          </div>
+                          {profileErrors.personalName && (
+                            <p className={styles.fieldError}>{profileErrors.personalName}</p>
+                          )}
+                        </div>
+
+                        <div className={styles.field}>
+                          <label className={styles.fieldLabel} htmlFor="email">
+                            Email
+                          </label>
+                          <div className={styles.inputWrap}>
+                            <FiMail className={styles.inputIcon} />
+                            <input
+                              id="email"
+                              name="email"
+                              type="email"
+                              className={`${styles.input} ${
+                                profileErrors.email ? styles.inputInvalid : ""
+                              }`}
+                              placeholder="you@example.com"
+                              autoComplete="email"
+                              value={profileForm.email}
+                              onChange={onProfileChange}
+                            />
+                          </div>
+                          {profileErrors.email && (
+                            <p className={styles.fieldError}>{profileErrors.email}</p>
+                          )}
+                        </div>
+
+                        <div className={`${styles.field} ${styles.fullRow}`}>
+                          <label className={styles.fieldLabel} htmlFor="usernameReadOnly">
+                            Username / ID
+                          </label>
+                          <div className={styles.inputWrap}>
+                            <FiAtSign className={styles.inputIcon} />
+                            <input
+                              id="usernameReadOnly"
+                              type="text"
+                              className={styles.input}
+                              value={user.username}
+                              disabled
+                              readOnly
+                            />
+                          </div>
+                          <p className={styles.hint}>Your username can't be changed.</p>
+                        </div>
+                      </div>
+
+                      {profileError && (
+                        <div className={styles.alert} role="alert">{profileError}</div>
+                      )}
+                      {profileMsg && (
+                        <div className={styles.success} role="status">
+                          <FiCheckCircle /> {profileMsg}
+                        </div>
+                      )}
+
+                      <div className={styles.formActions}>
+                        <button
+                          type="submit"
+                          className={styles.primaryBtn}
+                          disabled={profileSaving || !detailsChanged}
+                        >
+                          {profileSaving ? (
+                            <>
+                              <span className={styles.spinnerSm} /> Saving...
+                            </>
+                          ) : (
+                            "Save changes"
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {tab === "password" && (
+                    <form onSubmit={savePassword} noValidate>
+                      <div className={styles.formStack}>
+                        {pwField("currentPassword", "Current password", "current", "current-password", "Enter your current password")}
+                        {pwField("newPassword", "New password", "next", "new-password", "Create a new password")}
+                        <p className={styles.hint}>5 to 10 characters.</p>
+                        {pwField("confirmPassword", "Confirm new password", "confirm", "new-password", "Re-enter the new password")}
+                      </div>
+
+                      {pwError && <div className={styles.alert} role="alert">{pwError}</div>}
+                      {pwMsg && (
+                        <div className={styles.success} role="status">
+                          <FiCheckCircle /> {pwMsg}
+                        </div>
+                      )}
+
+                      <div className={styles.formActions}>
+                        <button type="submit" className={styles.primaryBtn} disabled={pwSaving}>
+                          {pwSaving ? (
+                            <>
+                              <span className={styles.spinnerSm} /> Updating...
+                            </>
+                          ) : (
+                            "Update password"
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </section>
 
               <section className={styles.panel}>
                 <div className={styles.panelHead}>

@@ -2,6 +2,7 @@ package com.infosys.lostFoundApplication.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.*;
@@ -15,6 +16,11 @@ import jakarta.servlet.http.HttpSession;
 
 @Service
 public class LostfoundUserService implements UserDetailsService {
+
+    public static final int MIN_PASSWORD = 5;
+    public static final int MAX_PASSWORD = 10;
+    private static final int MAX_TEXT = 100;
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     @Autowired
     private LostfoundUserRepository repository;
@@ -68,7 +74,16 @@ public class LostfoundUserService implements UserDetailsService {
     }
 
     public boolean usernameExists(String username) {
-    return repository.existsById(username);
+        return repository.existsById(username);
+    }
+
+    // Same rule the register form uses
+    public static void requireValidPassword(String password) {
+        if (password == null || password.trim().isEmpty()
+                || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
+            throw new IllegalArgumentException(
+                    "Password must be " + MIN_PASSWORD + "-" + MAX_PASSWORD + " characters long.");
+        }
     }
 
     public void save(LostfoundUser user) {
@@ -76,13 +91,59 @@ public class LostfoundUserService implements UserDetailsService {
         repository.save(user);
     }
 
+    // Updates the name and email of the given account. The username and role never change here.
+    public LostfoundUser updateProfile(String username, String personalName, String email) {
+        String name = cleanText(personalName, "Full name");
+        String mail = cleanText(email, "Email");
+        if (!EMAIL.matcher(mail).matches()) {
+            throw new IllegalArgumentException("Email format is invalid.");
+        }
+
+        LostfoundUser user = repository.findById(username)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found."));
+        user.setPersonalName(name);
+        user.setEmail(mail);
+        return repository.save(user);
+    }
+
+    // Changes the password after checking the current one.
+    public LostfoundUser changePassword(String username, String currentPassword, String newPassword) {
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            throw new IllegalArgumentException("Current password is required.");
+        }
+        requireValidPassword(newPassword);
+
+        LostfoundUser user = repository.findById(username)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found."));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        if (currentPassword.equals(newPassword)) {
+            throw new IllegalArgumentException("New password must be different from the current one.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        return repository.save(user);
+    }
+
     public void deleteUser(String id) {
         repository.deleteById(id);
     }
-    
- // 🟢🟢🟢 NEW — REQUIRED for Student List page
+
+    // 🟢🟢🟢 Student List page: students only
     public List<LostfoundUser> getAllStudents() {
         return repository.getAllStudents();
     }
-    
+
+    private static String cleanText(String value, String label) {
+        String text = value == null ? "" : value.trim();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        if (text.length() > MAX_TEXT) {
+            throw new IllegalArgumentException(label + " is too long.");
+        }
+        return text;
+    }
 }
