@@ -1,6 +1,6 @@
 hello<div align="center">
 
-<img src="docs/banner.svg" href="https://campus-lost-and-found-portal-six.vercel.app" alt="Campus Compass: Lost &amp; Found" width="100%">
+[<img src="docs/banner.svg" alt="Campus Compass: Lost & Found" width="100%">](https://campus-lost-and-found-portal-six.vercel.app)
 
 <br>
 
