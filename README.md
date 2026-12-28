@@ -1,5 +1,363 @@
-# Campus Lost and Found Portal
+hello<div align="center">
 
-![CI](https://github.com/ggJarvis/campus-lost-and-found-portal/actions/workflows/ci.yml/badge.svg)
+<img src="docs/banner.svg" alt="Campus Compass: Lost &amp; Found" width="100%">
 
-A lost-and-found web app for a campus, built with a Spring Boot backend, a React frontend and MySQL, all run with Docker. A GitHub Actions workflow builds and tests the project and publishes the Docker images to GitHub Container Registry.
+<br>
+
+**A full-stack lost-and-found portal for university campuses.**<br>
+Students report what they lost or found. Administrators confirm matches. Everyone can talk in a live campus chat.
+
+<br>
+
+<a href="https://campus-lost-and-found-portal-six.vercel.app"><b>Live demo</b></a>
+&nbsp;·&nbsp;
+<a href="#features">Features</a>
+&nbsp;·&nbsp;
+<a href="#architecture">Architecture</a>
+&nbsp;·&nbsp;
+<a href="#smart-match">Smart match</a>
+&nbsp;·&nbsp;
+<a href="#security">Security</a>
+&nbsp;·&nbsp;
+<a href="#getting-started">Getting started</a>
+&nbsp;·&nbsp;
+<a href="#cicd-and-deployment">Deployment</a>
+
+<br><br>
+
+<a href="https://github.com/ggJarvis/campus-lost-and-found-portal/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ggJarvis/campus-lost-and-found-portal/actions/workflows/ci.yml/badge.svg"></a>
+<img alt="Live demo" src="https://img.shields.io/badge/demo-live-2ea44f?style=flat-square">
+<img alt="Java 17" src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white">
+<img alt="Spring Boot" src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=flat-square&logo=springboot&logoColor=white">
+<img alt="React 19" src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB">
+<img alt="TiDB Cloud" src="https://img.shields.io/badge/Database-TiDB_Cloud-4479A1?style=flat-square">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
+<img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white">
+<img alt="Render" src="https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=black">
+<img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
+
+</div>
+
+<br>
+
+> **Note on the live demo:** the backend runs on a free hosting tier that sleeps when idle. The first request after a quiet period can take up to a minute while it wakes up. If the first sign-in fails, wait a moment and try again.
+
+---
+
+## Overview
+
+Losing something on a large campus usually means a scattered mix of notice boards, group chats and word of mouth. Campus Compass puts it all in one place.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### Report
+Anyone can report a lost or found item in under a minute, with the details that matter: category, colour, brand, location and date.
+
+</td>
+<td width="33%" valign="top">
+
+### Match
+Administrators see found items that could belong to a lost one, using keyword and phonetic search, and confirm the match with one click.
+
+</td>
+<td width="33%" valign="top">
+
+### Reunite
+Both reports are marked as resolved, the match is recorded, and the owner and the finder can arrange the handover in the campus chat.
+
+</td>
+</tr>
+</table>
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+#### For students
+
+- Create an account and sign in securely
+- Report lost items and found items
+- Follow their own reports and see when an item is found or returned
+- Personal dashboard with activity and shortcuts
+- Edit their name and email, and change their password
+- Live chat with other signed-in users
+
+</td>
+<td width="50%" valign="top">
+
+#### For administrators
+
+- Browse every lost and found report, with search and status filters
+- Smart match suggestions for each lost item, with a confirmation step
+- Review all confirmed matches
+- Manage student accounts
+- Analytics dashboard: totals, resolution rate, activity over the last six months, top categories and locations
+
+</td>
+</tr>
+</table>
+
+**Across the app:** role-based access enforced on the server, responsive layouts for desktop and mobile, clear loading, empty and error states on every page, and an automated build, test and deployment pipeline.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/login.png" alt="Sign-in page">
+<br><sub><b>Sign in.</b> Split layout with the project pitch and a focused form.</sub>
+</td>
+<td width="50%">
+<img src="docs/screenshots/student-home.png" alt="Student home page">
+<br><sub><b>Student home.</b> Quick actions for the most common tasks.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/report-item.png" alt="Report an item form">
+<br><sub><b>Report an item.</b> Validated form with a generated item ID.</sub>
+</td>
+<td width="50%">
+<img src="docs/screenshots/analytics.png" alt="Admin analytics dashboard">
+<br><sub><b>Admin analytics.</b> Resolution rate, monthly activity and top locations.</sub>
+</td>
+</tr>
+</table>
+
+## Architecture
+
+<img src="docs/architecture.svg" alt="Architecture: browser, Vercel, Render and TiDB Cloud, plus the GitHub Actions delivery pipeline" width="100%">
+
+**Design decisions**
+
+| Decision | Why |
+|---|---|
+| The browser only ever talks to the Vercel address. Vercel serves the React app and forwards `/lostfound/*` to the backend through a rewrite. | The session cookie stays first-party, and normal API calls need no cross-origin setup. |
+| The backend is deployed from a **prebuilt Docker image**, not built on the host. | Render runs the exact image that CI tested, and a small free instance never has to compile the Java code. |
+| Sessions live on the server and every protected endpoint checks them. | The server decides who the caller is and what they may do. The browser is never trusted for identity or role. |
+| Chat uses SockJS with STOMP. | SockJS falls back to HTTP streaming or polling when a proxy does not carry WebSockets, so chat still works behind Vercel's rewrites. |
+| Phonetic matching runs in Java, not in SQL. | TiDB has no `SOUNDEX()` function, so the matching logic lives in the application and works on any database. |
+| Item IDs, owners and starting status are set by the server. | A crafted request cannot overwrite another user's report or create an item that is already resolved. |
+
+## Smart match
+
+Smart match helps an administrator find the found item that belongs to a lost report.
+
+```mermaid
+flowchart LR
+  A["Lost item<br/>selected"] --> B["Search open<br/>found items"]
+  B --> C["Keyword search<br/>partial, case-insensitive"]
+  B --> D["Phonetic search<br/>Soundex"]
+  C --> E["Merge and<br/>de-duplicate"]
+  D --> E
+  E --> F["Administrator<br/>confirms a match"]
+  F --> G["Both items marked<br/>resolved, match saved"]
+```
+
+1. The search runs for the lost item's **name**, **category** and **colour**.
+2. For each of those, it checks every unresolved found item by name, colour, brand, location and category.
+3. Keyword hits catch partial matches, and phonetic hits catch spelling differences such as "Wildcraft" and "Wildcrft".
+4. Results are merged without duplicates. The administrator picks one and confirms it.
+5. Confirming marks both items as resolved and stores the match.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19 (Create React App), React Router, Axios, React Icons, SockJS and STOMP.js |
+| **Backend** | Java 17, Spring Boot, Spring Data JPA, Spring Security (password hashing), Spring WebSocket (STOMP) |
+| **Database** | MySQL-compatible: TiDB Cloud in production, MySQL 8 in CI |
+| **Build and test** | Maven, npm, Jest and React Testing Library |
+| **Delivery** | GitHub Actions, Docker, GitHub Container Registry |
+| **Hosting** | Vercel (frontend), Render (backend), TiDB Cloud (database) |
+
+## Security
+
+| Risk | How it is handled |
+|---|---|
+| Reading data without signing in | Every data endpoint checks the session and answers `401` otherwise |
+| A student using admin features | Roles are checked on the server and answer `403`, so hiding a button in the UI is never the only protection |
+| Overwriting someone else's report | The server assigns the item ID, owner and starting status, and never overwrites an existing item |
+| Taking over an account by registering it again | Duplicate usernames are rejected, and public sign-ups are always created as students |
+| Pretending to be someone else in chat | Chat connections require a session, and the sender name on every message comes from that session |
+| Weak password handling | Passwords are stored hashed, the length rule is enforced on the server, and changing a password requires the current one |
+| Secrets in the source code | Database credentials and the deploy hook are supplied through environment variables and repository secrets |
+
+## Getting started
+
+### Prerequisites
+
+- Java 17 and Maven
+- Node.js 20 and npm
+- A MySQL 8 compatible database (or Docker)
+
+### 1. Configure the backend
+
+The backend reads its settings from environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC URL, for example `jdbc:mysql://HOST:PORT/DATABASE` |
+| `SPRING_DATASOURCE_USERNAME` | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `PORT` | Server port (defaults to `9595`) |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed browser origins (defaults to `http://localhost:3535`) |
+
+Never commit credentials. Set them in your shell or in a local, git-ignored file.
+
+### 2. Run the backend
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### 3. Run the frontend
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+The app opens at `http://localhost:3535`. During local development the frontend must be able to reach `/lostfound` on the backend. Add this line at the top level of `frontend/package.json` **for local use only** and do not commit it:
+
+```json
+"proxy": "http://localhost:9595",
+```
+
+### Or run everything with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+See `docker-compose.yml` for the ports and variables it uses.
+
+### Creating an administrator
+
+Public sign-ups are always created as students. To make someone an administrator, change their role to `Admin` directly in the database.
+
+## Testing
+
+```bash
+# Backend (needs a MySQL database; CI starts MySQL 8 as a service container)
+cd backend
+mvn test
+
+# Frontend
+cd frontend
+npm test -- --watchAll=false
+```
+
+## CI/CD and deployment
+
+The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on every push to `main`.
+
+| Stage | What it does | Runs on |
+|---|---|---|
+| **Backend** | Builds with Maven and runs the tests against a MySQL 8 service container | Pull requests and `main` |
+| **Frontend** | Installs dependencies, runs the tests and builds the React app | Pull requests and `main` |
+| **Docker** | Builds both Docker images to prove they compile | Pull requests and `main` |
+| **Publish** | Pushes the images to GitHub Container Registry, then calls the Render deploy hook | `main` only |
+
+| Part | Where it runs | How it deploys |
+|---|---|---|
+| Frontend | Vercel, with `frontend` as the root directory | Automatically on every push |
+| Backend | Render, from the prebuilt image in GitHub Container Registry | The workflow calls a deploy hook |
+| Database | TiDB Cloud | Managed service |
+
+**Configuration to know about**
+
+- **GitHub repository secret:** `RENDER_DEPLOY_HOOK_URL`
+- **Render environment variables:** the backend variables listed above
+- **Vercel:** set `CI=false` so Create React App does not turn lint warnings into build errors, and keep the `/lostfound/*` rewrite in [`frontend/vercel.json`](frontend/vercel.json) pointing at the backend
+
+<details>
+<summary><b>API reference</b></summary>
+
+<br>
+
+All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin" means a session with the Admin role. A failed check answers `401` (not signed in) or `403` (not allowed).
+
+| Method and path | Purpose | Access |
+|---|---|---|
+| `POST /login`, `POST /logout` | Sign in and out | Public |
+| `POST /register` | Create a student account | Public |
+| `GET /me`, `GET /role`, `GET /user` | Current user details | Login |
+| `PUT /profile` | Edit own name and email | Login |
+| `PUT /password` | Change own password | Login |
+| `GET /student` | List students | Admin |
+| `DELETE /login/{username}` | Delete a student | Admin |
+| `GET /lost-id`, `GET /found-id` | Preview the next item ID for a form | Login |
+| `POST /lost`, `POST /found` | Report an item (ID, owner and status are set by the server) | Login |
+| `GET /lost-user`, `GET /found-user` | The caller's own reports | Login |
+| `GET /lost`, `GET /found` | Every report | Admin |
+| `GET /lost/{id}`, `GET /found/{id}` | One item | Owner or Admin |
+| `PUT`, `DELETE` on `/lost` and `/found` | Update or delete a report | Admin |
+| `GET /found-id/{lostItemId}` | Smart match candidates for a lost item | Admin |
+| `GET /match`, `POST /match` | List and confirm matches | Admin |
+| `/ws` (SockJS and STOMP) | Live chat | Login |
+
+</details>
+
+<details>
+<summary><b>Project structure</b></summary>
+
+<br>
+
+```
+.
+├── backend/                     Spring Boot API (Java 17, Maven)
+│   └── src/main/java/com/infosys/lostFoundApplication/
+│       ├── bean/                JPA entities and DTOs
+│       ├── config/              Security, CORS and WebSocket configuration
+│       ├── controller/          REST and WebSocket controllers
+│       ├── dao/                 Repositories and data-access classes
+│       └── service/             Business logic
+├── frontend/                    React app (Create React App)
+│   ├── src/Components/          Pages: login, items, chat, profile and menus
+│   ├── src/Services/            API calls (Axios)
+│   └── vercel.json              Rewrites for Vercel
+├── docs/                        README graphics and screenshots
+├── .github/workflows/ci.yml     CI and deployment pipeline
+└── docker-compose*.yml          Local and production compose files
+```
+
+</details>
+
+## Known limitations
+
+- The free hosting tier sleeps when idle, so the first request after a quiet period is slow.
+- Sessions are kept in the backend's memory, so every backend restart signs users out.
+- Forgot password is not implemented yet, and emails are not verified.
+- Chat history is stored in the browser only.
+
+## Roadmap
+
+- [x] Role-based accounts for students and administrators
+- [x] Lost and found reporting with smart match and confirmation
+- [x] Admin analytics dashboard
+- [x] Live campus chat
+- [x] Profile settings: edit details and change password
+- [x] Automated testing, container builds and deployment
+- [ ] Forgot password by email
+- [ ] Photos on item reports
+- [ ] Notifications when an item is matched
+- [ ] Edit and delete for a user's own reports
+- [ ] Persistent sessions that survive restarts
+- [ ] Login attempt limits
+
+---
+
+<div align="center">
+
+Built by [ggJarvis](https://github.com/ggJarvis)
+
+<sub>Campus Compass · Lost &amp; Found</sub>
+
+</div>
