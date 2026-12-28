@@ -1,6 +1,6 @@
 hello<div align="center">
 
-<img src="docs/banner.svg" alt="Campus Compass: Lost &amp; Found" width="100%">
+<img src="docs/banner.svg" href="https://campus-lost-and-found-portal-six.vercel.app" alt="Campus Compass: Lost &amp; Found" width="100%">
 
 <br>
 
@@ -40,7 +40,7 @@ Students report what they lost or found. Administrators confirm matches. Everyon
 
 <br>
 
-> **Note on the live demo:** the backend runs on a free hosting tier that sleeps when idle. The first request after a quiet period can take up to a minute while it wakes up. If the first sign-in fails, wait a moment and try again.
+> **Note on the live demo:** The BACKEND  runs on a free hosting tier that sleeps when idle. The first request after a quiet period can take up to a minute while it wakes up. If the first sign-in fails, wait a moment and try again.
 
 ---
 
