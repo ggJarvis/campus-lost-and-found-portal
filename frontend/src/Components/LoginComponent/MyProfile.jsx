@@ -235,8 +235,8 @@ const MyProfile = () => {
     const errs = {};
     if (!pwForm.current) errs.current = "Enter your current password";
     if (!pwForm.next) errs.next = "Enter a new password";
-    else if (pwForm.next.length < 5 || pwForm.next.length > 10)
-      errs.next = "Password must be 5-10 characters long";
+    else if (pwForm.next.length < 8 || pwForm.next.length > 64)
+      errs.next = "Password must be 8-64 characters long";
     else if (pwForm.next === pwForm.current)
       errs.next = "New password must be different from the current one";
     if (!pwForm.confirm) errs.confirm = "Please confirm the new password";
@@ -684,7 +684,7 @@ const MyProfile = () => {
                       <div className={styles.formStack}>
                         {pwField("currentPassword", "Current password", "current", "current-password", "Enter your current password")}
                         {pwField("newPassword", "New password", "next", "new-password", "Create a new password")}
-                        <p className={styles.hint}>5 to 10 characters.</p>
+                        <p className={styles.hint}>8 to 64 characters.</p>
                         {pwField("confirmPassword", "Confirm new password", "confirm", "new-password", "Re-enter the new password")}
                       </div>
 

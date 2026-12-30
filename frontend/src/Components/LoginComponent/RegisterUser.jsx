@@ -85,10 +85,10 @@ const RegisterUser = () => {
       tempErrors.password = "Password is required";
       isValid = false;
     } else if (
-      lostFoundUser.password.length < 5 ||
-      lostFoundUser.password.length > 10
+      lostFoundUser.password.length < 8 ||
+      lostFoundUser.password.length > 64
     ) {
-      tempErrors.password = "Password must be 5-10 characters long";
+      tempErrors.password = "Password must be 8-64 characters long";
       isValid = false;
     }
 
@@ -292,7 +292,7 @@ const RegisterUser = () => {
                 {errors.password ? (
                   <p className="lp-field-error">{errors.password}</p>
                 ) : (
-                  <p className="rp-hint">5 to 10 characters</p>
+                  <p className="rp-hint">8 to 64 characters</p>
                 )}
               </div>
 

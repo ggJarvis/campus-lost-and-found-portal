@@ -40,7 +40,7 @@ const ResetPassword = () => {
       <main className="lp-form-side">
         <div className="lp-card">
           <h2 className="lp-title">Set a new password</h2>
-          <p className="lp-subtitle">Use 5 to 10 characters.</p>
+          <p className="lp-subtitle">Use 8 to 64 characters.</p>
           {!done && (
             <form onSubmit={submit} noValidate>
               {field("password", "New password", password, setPassword)}
