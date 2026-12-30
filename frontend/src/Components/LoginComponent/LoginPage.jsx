@@ -193,7 +193,7 @@ const LoginPage = () => {
             </button>
           </form>
 
-          <button type="button" className="lp-link lp-forgot" onClick={() => {}}>
+          <button type="button" className="lp-link lp-forgot" onClick={() => navigate("/forgot-password")}>
             Forgot password?
           </button>
 

@@ -44,7 +44,7 @@ public class LostfoundUserService implements UserDetailsService {
 
         Optional<LostfoundUser> optional = repository.findById(username);
 
-        if (optional.isEmpty()) return null;
+        if (optional.isEmpty()) return "INVALID";
 
         LostfoundUser user = optional.get();
 

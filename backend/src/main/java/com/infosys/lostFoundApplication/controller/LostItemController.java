@@ -91,7 +91,6 @@ public class LostItemController {
 public ResponseEntity<String> deleteLostItemById(@PathVariable String id, HttpSession session) {
     ResponseEntity<String> denied = checkLoggedIn(session);
     if (denied != null) return denied;
-
     try {
         lostService.deleteLostItem(id,
                 (String) session.getAttribute("userId"),

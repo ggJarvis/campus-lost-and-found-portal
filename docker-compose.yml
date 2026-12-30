@@ -11,6 +11,9 @@ services:
     build: ./backend
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lostfounddb
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_SENDER: ${MAIL_SENDER:-}
+      APP_URL: ${APP_URL:-http://localhost:3535}
     depends_on:
       - mysql
     restart: on-failure
