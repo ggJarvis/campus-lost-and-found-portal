@@ -1,5 +1,7 @@
 package com.infosys.lostFoundApplication.controller;
 
+import java.util.NoSuchElementException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -86,25 +88,44 @@ public class LostItemController {
     }
 
     @DeleteMapping("/lost/{id}")
-    public ResponseEntity<String> deleteLostItemById(@PathVariable String id, HttpSession session) {
-        ResponseEntity<String> denied = checkAdmin(session);
-        if (denied != null) return denied;
+public ResponseEntity<String> deleteLostItemById(@PathVariable String id, HttpSession session) {
+    ResponseEntity<String> denied = checkLoggedIn(session);
+    if (denied != null) return denied;
 
-        lostItemDao.deleteLostItemById(id);
+    try {
+        lostService.deleteLostItem(id,
+                (String) session.getAttribute("userId"),
+                "Admin".equals(session.getAttribute("role")));
         return ResponseEntity.ok("Deleted");
+    } catch (NoSuchElementException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    } catch (SecurityException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+    } catch (LostItemService.ItemLockedException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     }
+}
 
-    @PutMapping("/lost")
-    public ResponseEntity<String> updateLostItem(@RequestBody LostItem lostItem, HttpSession session) {
-        ResponseEntity<String> denied = checkAdmin(session);
-        if (denied != null) return denied;
+@PutMapping("/lost")
+public ResponseEntity<?> updateLostItem(@RequestBody LostItem lostItem, HttpSession session) {
+    ResponseEntity<String> denied = checkLoggedIn(session);
+    if (denied != null) return denied;
 
-        if (lostItem.getLostItemId() == null || !lostItemDao.existsById(lostItem.getLostItemId())) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
-        }
-        lostItemDao.saveLostItem(lostItem);
-        return ResponseEntity.ok("Updated");
+    try {
+        LostItem saved = lostService.updateLostItem(lostItem.getLostItemId(), lostItem,
+                (String) session.getAttribute("userId"),
+                "Admin".equals(session.getAttribute("role")));
+        return ResponseEntity.ok(saved);
+    } catch (NoSuchElementException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    } catch (IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    } catch (SecurityException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+    } catch (LostItemService.ItemLockedException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     }
+}
 
     @GetMapping("/lost-id")
     public ResponseEntity<?> generateId(HttpSession session) {
