@@ -20,6 +20,9 @@ public class LoginController {
     @Autowired
     private LostfoundUserService service;
 
+    @Autowired
+    private com.infosys.lostFoundApplication.service.MailService mail;
+
     // Returns null when logged in, otherwise the error response to send back
     private ResponseEntity<String> checkLoggedIn(HttpSession session) {
         if (session.getAttribute("userId") == null) {
@@ -132,6 +135,8 @@ public class LoginController {
                     body.get("currentPassword"),
                     body.get("newPassword"));
             session.setAttribute("user", saved);
+            session.setAttribute("passwordHash", saved.getPassword()); // this device stays signed in
+            mail.sendPasswordChanged(saved.getEmail(), saved.getUsername());
             return ResponseEntity.ok("Password changed");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());

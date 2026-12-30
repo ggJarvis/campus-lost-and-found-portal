@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.infosys.lostFoundApplication.bean.LostfoundUser;
+import com.infosys.lostFoundApplication.service.MailService;
 import com.infosys.lostFoundApplication.service.PasswordResetService;
 
 @RestController
@@ -17,6 +19,9 @@ public class PasswordResetController {
 
     @Autowired
     private PasswordResetService service;
+
+    @Autowired
+    private MailService mail;
 
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgot(@RequestBody Map<String, String> body) {
@@ -27,7 +32,9 @@ public class PasswordResetController {
     @PostMapping("/reset-password")
     public ResponseEntity<String> reset(@RequestBody Map<String, String> body) {
         try {
-            service.resetPassword(body.get("token"), body.get("newPassword"));
+            // The change is committed once this returns, so the email can't be premature
+            LostfoundUser user = service.resetPassword(body.get("token"), body.get("newPassword"));
+            mail.sendPasswordChanged(user.getEmail(), user.getUsername());
             return ResponseEntity.ok("Password changed. You can sign in now.");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
