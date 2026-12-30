@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import LoginPage from './Components/LoginComponent/LoginPage';
 import RegisterUser from './Components/LoginComponent/RegisterUser';
+import ForgotPassword from './Components/LoginComponent/ForgotPassword';
+import ResetPassword from './Components/LoginComponent/ResetPassword';
 import AdminMenu from "./Components/LoginComponent/AdminMenu";
 import StudentMenu from "./Components/LoginComponent/StudentMenu";
 import SmartSearch from "./Components/ItemComponent/SmartSearch";
@@ -24,6 +26,8 @@ function App() {
 
         <Route path="/" element={<LoginPage />} />
         <Route path="/register" element={<RegisterUser />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route path="/adminmenu" element={<AdminMenu />} />
         <Route path="/studentmenu" element={<StudentMenu />} />
