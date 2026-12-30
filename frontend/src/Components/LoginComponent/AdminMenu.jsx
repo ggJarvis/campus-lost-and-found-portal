@@ -16,6 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../Services/LoginService";
 import styles from "./AdminMenu.module.css";
+import { clearStorage } from "../../Services/clearStorage";
 
 const AdminMenu = () => {
   const navigate = useNavigate();
@@ -55,8 +56,7 @@ const AdminMenu = () => {
     } catch (err) {
       console.error("Logout error:", err);
     } finally {
-      localStorage.clear();
-      sessionStorage.clear();
+      clearStorage();
       navigate("/");
     }
   };

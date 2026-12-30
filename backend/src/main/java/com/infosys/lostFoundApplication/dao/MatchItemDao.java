@@ -8,4 +8,5 @@ public  interface MatchItemDao {
 
 	public  void saveMatchItem(MatchItem matchItem);
 	public List<MatchItem> getAllMatchItems();
+	public List<MatchItem> getMatchItemsForUser(String username);
 }

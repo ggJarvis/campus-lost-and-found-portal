@@ -19,6 +19,11 @@ public class MatchItemDaoImpl implements MatchItemDao {
 	}
 
 	@Override
+	public List<MatchItem> getMatchItemsForUser(String username) {
+		return repository.findByLostUsernameOrFoundUsername(username, username);
+	}
+
+	@Override
 	public List<MatchItem> getAllMatchItems() {
 		// TODO Auto-generated method stub
 		return repository.findAll();

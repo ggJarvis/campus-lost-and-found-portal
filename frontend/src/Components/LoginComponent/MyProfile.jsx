@@ -33,6 +33,7 @@ import {
 import { getLostItemsByUsername } from "../../Services/LostItemService";
 import { getFoundItemsByUsername } from "../../Services/FoundItemService";
 import styles from "./MyProfile.module.css";
+import { clearStorage } from "../../Services/clearStorage";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -152,8 +153,7 @@ const MyProfile = () => {
     } catch (err) {
       console.error("Logout error:", err);
     } finally {
-      localStorage.clear();
-      sessionStorage.clear();
+      clearStorage();
       navigate("/");
     }
   };

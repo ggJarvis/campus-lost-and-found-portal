@@ -1,5 +1,8 @@
 package com.infosys.lostFoundApplication.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,6 +49,25 @@ public class MatchItemController {
         MatchItem matchItem = new MatchItem(matchItemDTO);
         matchItemDao.saveMatchItem(matchItem);
         return ResponseEntity.ok("Matched");
+    }
+
+    // The logged-in user's own matches. The username comes from the session only,
+    // and the other person's username is not sent.
+    @GetMapping("/match/mine")
+    public ResponseEntity<?> getMyMatches(HttpSession session) {
+        String userId = (String) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
+        }
+
+        List<Map<String, String>> result = matchItemDao.getMatchItemsForUser(userId).stream()
+                .map(m -> Map.of(
+                        "lostItemId", m.getMatchItemId().getLostItemId(),
+                        "foundItemId", m.getMatchItemId().getFoundItemId(),
+                        "itemName", String.valueOf(m.getItemName()),
+                        "side", userId.equals(m.getLostUsername()) ? "lost" : "found"))
+                .toList();
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/match")

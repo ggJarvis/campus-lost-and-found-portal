@@ -16,6 +16,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../Services/LoginService";
 import styles from "./StudentMenu.module.css";
+import NotificationBell from "./NotificationBell";
+import { clearStorage } from "../../Services/clearStorage";
 
 const StudentMenu = () => {
   const navigate = useNavigate();
@@ -55,8 +57,7 @@ const StudentMenu = () => {
     } catch (err) {
       console.error("Logout error:", err);
     } finally {
-      localStorage.clear();
-      sessionStorage.clear();
+      clearStorage();
       navigate("/");
     }
   };
@@ -167,6 +168,8 @@ const StudentMenu = () => {
             <button type="button" className={styles.linkBtn} onClick={() => go("/chat-msg")}>
               <FiMessageCircle className={styles.linkIcon} /> Chat
             </button>
+
+            <NotificationBell />
 
             <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
               <FiLogOut /> Logout
