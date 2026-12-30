@@ -1,5 +1,7 @@
 package com.infosys.lostFoundApplication.controller;
 
+import java.util.NoSuchElementException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -69,7 +71,6 @@ public class FoundItemController {
         }
     }
 
-
     // Get all found items
     @GetMapping("/found")
     public ResponseEntity<?> getAllFoundItems(HttpSession session) {
@@ -85,34 +86,57 @@ public class FoundItemController {
         if (denied != null) return denied;
 
         FoundItem item = foundItemDao.getFoundItemById(id);
+        if (item == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
+        }
         boolean admin = "Admin".equals(session.getAttribute("role"));
-        boolean owner = item != null && session.getAttribute("userId").equals(item.getUsername());
-        if (item != null && !admin && !owner) {
+        boolean owner = session.getAttribute("userId").equals(item.getUsername());
+        if (!admin && !owner) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You can only view your own items.");
         }
         return ResponseEntity.ok(item);
     }
 
+    // Owner or admin, only while the item has not been matched
     @DeleteMapping("/found/{id}")
     public ResponseEntity<String> deleteFoundItemById(@PathVariable String id, HttpSession session) {
-        ResponseEntity<String> denied = checkAdmin(session);
+        ResponseEntity<String> denied = checkLoggedIn(session);
         if (denied != null) return denied;
 
-        foundItemDao.deleteFoundItemById(id);
-        return ResponseEntity.ok("Deleted");
+        try {
+            foundService.deleteFoundItem(id,
+                    (String) session.getAttribute("userId"),
+                    "Admin".equals(session.getAttribute("role")));
+            return ResponseEntity.ok("Deleted");
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (FoundItemService.ItemLockedException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
     }
 
+    // Owner or admin, only while the item has not been matched. Returns the saved item.
     @PutMapping("/found")
-    public ResponseEntity<String> updateFoundItem(@RequestBody FoundItem foundItem, HttpSession session) {
-        ResponseEntity<String> denied = checkAdmin(session);
+    public ResponseEntity<?> updateFoundItem(@RequestBody FoundItem foundItem, HttpSession session) {
+        ResponseEntity<String> denied = checkLoggedIn(session);
         if (denied != null) return denied;
 
-        if (foundItem.getFoundItemId() == null
-                || foundItemDao.getFoundItemById(foundItem.getFoundItemId()) == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
+        try {
+            FoundItem saved = foundService.updateFoundItem(foundItem.getFoundItemId(), foundItem,
+                    (String) session.getAttribute("userId"),
+                    "Admin".equals(session.getAttribute("role")));
+            return ResponseEntity.ok(saved);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (FoundItemService.ItemLockedException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
-        foundItemDao.saveFoundItem(foundItem);
-        return ResponseEntity.ok("Updated");
     }
 
     @GetMapping("/found-id")
@@ -138,6 +162,9 @@ public class FoundItemController {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
 
+        if (!lostItemDao.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
+        }
         LostItem lostItem = lostItemDao.getLostItemById(id);
         return ResponseEntity.ok(foundService.collectFoundItems(lostItem));
     }

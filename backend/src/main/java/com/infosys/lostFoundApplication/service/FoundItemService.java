@@ -1,8 +1,8 @@
 package com.infosys.lostFoundApplication.service;
 
-import java.util.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -10,21 +10,32 @@ import org.springframework.stereotype.Service;
 import com.infosys.lostFoundApplication.bean.FoundItem;
 import com.infosys.lostFoundApplication.bean.FoundItemDTO;
 import com.infosys.lostFoundApplication.bean.LostItem;
-import com.infosys.lostFoundApplication.dao.FoundItemDao;
 import com.infosys.lostFoundApplication.dao.FoundItemRepository;
 
 @Service
 public class FoundItemService {
 
+    private static final int MAX_TEXT = 100;
+
+    // Thrown when an item has already been matched and can no longer be changed
+    public static class ItemLockedException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        public ItemLockedException(String message) {
+            super(message);
+        }
+    }
+
     @Autowired
     private FoundItemRepository repository;
-//    private FoundItemDao foundItemDao;
+
+    // Preview shown on the form. The real ID is chosen again when the item is saved.
     public String generateFoundItemId() {
         String newId = "";
-        String id = repository.getLastId(); 
+        String id = repository.getLastId();
 
         if (id == null) {
-            newId = "F100001"; 
+            newId = "F100001";
         } else {
             int num = Integer.parseInt(id.substring(1)) + 1;
             newId = "F" + num;
@@ -32,8 +43,6 @@ public class FoundItemService {
 
         return newId;
     }
-
-    private static final int MAX_TEXT = 100;
 
     // Creates a new found item. The server chooses the ID, owner and starting status,
     // so nothing in the request can overwrite an existing item.
@@ -50,6 +59,40 @@ public class FoundItemService {
         item.setStatus(false);
         item.setFoundItemId(nextFreeId());
         repository.save(item);
+        return item;
+    }
+
+    // Changes the details of an item. Only the owner (or an admin) may do this,
+    // and only while the item has not been matched. ID, owner and status never change here.
+    public FoundItem updateFoundItem(String id, FoundItem request, String username, boolean admin) {
+        FoundItem item = findChangeable(id, username, admin);
+        item.setFoundItemName(requireText(request.getFoundItemName(), "Item name"));
+        item.setCategory(requireText(request.getCategory(), "Category"));
+        item.setColor(requireText(request.getColor(), "Color"));
+        item.setBrand(requireText(request.getBrand(), "Brand"));
+        item.setLocation(requireText(request.getLocation(), "Location"));
+        item.setFoundDate(requireDate(request.getFoundDate()));
+        repository.save(item);
+        return item;
+    }
+
+    // Deletes an item under the same rules as updateFoundItem.
+    public void deleteFoundItem(String id, String username, boolean admin) {
+        findChangeable(id, username, admin);
+        repository.deleteById(id);
+    }
+
+    private FoundItem findChangeable(String id, String username, boolean admin) {
+        FoundItem item = (id == null) ? null : repository.findById(id).orElse(null);
+        if (item == null) {
+            throw new NoSuchElementException("Item not found.");
+        }
+        if (!admin && (username == null || !username.equals(item.getUsername()))) {
+            throw new SecurityException("You can only change your own items.");
+        }
+        if (Boolean.TRUE.equals(item.getStatus())) {
+            throw new ItemLockedException("This item has already been matched, so it can no longer be changed.");
+        }
         return item;
     }
 
@@ -79,6 +122,7 @@ public class FoundItemService {
             throw new IllegalArgumentException("Date is invalid.");
         }
     }
+
     //keyword search using LIKE(partial match)
     private List<FoundItem> keywordSearch(String keyword){
     	 return repository.searchByKeyword(keyword);
