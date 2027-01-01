@@ -17,8 +17,8 @@ import jakarta.servlet.http.HttpSession;
 @Service
 public class LostfoundUserService implements UserDetailsService {
 
-    public static final int MIN_PASSWORD = 5;
-    public static final int MAX_PASSWORD = 10;
+    public static final int MIN_PASSWORD = 8;
+    public static final int MAX_PASSWORD = 64;
     private static final int MAX_TEXT = 100;
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
@@ -57,6 +57,7 @@ public class LostfoundUserService implements UserDetailsService {
         session.setAttribute("userId", user.getUsername());
         session.setAttribute("role", user.getRole());
         session.setAttribute("user", user);
+        session.setAttribute("passwordHash", user.getPassword());
 
         return user.getRole();
     }
@@ -80,7 +81,8 @@ public class LostfoundUserService implements UserDetailsService {
     // Same rule the register form uses
     public static void requireValidPassword(String password) {
         if (password == null || password.trim().isEmpty()
-                || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
+                || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD
+                || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException(
                     "Password must be " + MIN_PASSWORD + "-" + MAX_PASSWORD + " characters long.");
         }

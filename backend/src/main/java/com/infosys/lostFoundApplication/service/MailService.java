@@ -2,6 +2,7 @@ package com.infosys.lostFoundApplication.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,15 @@ public class MailService {
 
     public boolean isConfigured() {
         return !apiKey.isBlank() && !sender.isBlank();
+    }
+
+    // Sent in the background so a slow mail server doesn't delay the reply
+    public void sendPasswordChanged(String to, String username) {
+        if (to == null || to.isBlank()) return;
+        CompletableFuture.runAsync(() -> send(to, "Your Lost & Found password was changed",
+                "Hello,\n\nThe password for your account \"" + username + "\" was just changed."
+                        + "\n\nIf this wasn't you, use \"Forgot password?\" on the sign-in page"
+                        + " to set a new one, and tell an admin."));
     }
 
     public void send(String to, String subject, String text) {

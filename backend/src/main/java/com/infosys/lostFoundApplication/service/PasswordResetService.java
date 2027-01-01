@@ -87,7 +87,7 @@ public class PasswordResetService {
     }
 
     @Transactional
-    public void resetPassword(String token, String newPassword) {
+    public LostfoundUser resetPassword(String token, String newPassword) {
         LostfoundUserService.requireValidPassword(newPassword);
         if (token == null || token.isBlank()) throw new IllegalArgumentException(BAD_LINK);
 
@@ -103,7 +103,7 @@ public class PasswordResetService {
         LostfoundUser user = users.findById(saved.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException(BAD_LINK));
         user.setPassword(passwordEncoder.encode(newPassword));
-        users.save(user);
+        return users.save(user);
     }
 
     private static String hash(String token) {
