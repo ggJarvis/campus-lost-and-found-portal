@@ -11,6 +11,7 @@ import { getLostItemById } from "../../Services/LostItemService";
 import { getFoundItemsByLostItem } from "../../Services/FoundItemService";
 import { saveMatchItem } from "../../Services/MatchItemService";
 import "./SmartSearch.css";
+import ItemPhoto from "./ItemPhoto";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -18,6 +19,24 @@ const formatDate = (value) => {
   const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
+
+// One side of the photo comparison
+const ComparePhoto = ({ itemId, label }) => {
+  const [missing, setMissing] = useState(false);
+  return (
+    <figure style={{ flex: "1 1 240px", maxWidth: 420, margin: 0, textAlign: "center" }}>
+      <figcaption>
+        <strong>{label}</strong> ({itemId})
+      </figcaption>
+      {missing ? (
+        <p>No photo.</p>
+      ) : (
+        <img src={`/lostfound/photo/${itemId}`} alt={`${label} ${itemId}`} onError={() => setMissing(true)}
+          style={{ width: "100%", height: 280, objectFit: "contain" }} />
+      )}
+    </figure>
+  );
 };
 
 const SmartSearch = () => {
@@ -164,6 +183,7 @@ const SmartSearch = () => {
             <section className="ss-panel">
               <div className="ss-panel-head">
                 <h2 className="ss-panel-title">Lost item</h2>
+                <ItemPhoto itemId={lostItemId} canEdit={false} />
                 <span className={`ss-pill ${lostItem.status ? "ss-pill-ok" : "ss-pill-wait"}`}>
                   {lostItem.status ? "Found" : "Not found"}
                 </span>
@@ -211,9 +231,13 @@ const SmartSearch = () => {
                         const isPending = pendingId === item.foundItemId;
                         const isSaving = savingId === item.foundItemId;
                         return (
-                          <tr key={item.foundItemId}>
+                          <React.Fragment key={item.foundItemId}>
+                          <tr>
                             <td className="ss-mono">{item.foundItemId}</td>
-                            <td className="ss-strong">{item.foundItemName}</td>
+                            <td className="ss-strong">
+                              {item.foundItemName}
+                              <ItemPhoto itemId={item.foundItemId} canEdit={false} />
+                            </td>
                             <td>{item.category}</td>
                             <td>{item.color}</td>
                             <td>{item.brand}</td>
@@ -262,6 +286,17 @@ const SmartSearch = () => {
                               )}
                             </td>
                           </tr>
+                          {isPending && (
+                            <tr>
+                              <td colSpan={9}>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "center" }}>
+                                  <ComparePhoto itemId={lostItemId} label="Lost item" />
+                                  <ComparePhoto itemId={item.foundItemId} label="Found item" />
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                          </React.Fragment>
                         );
                       })}
                     </tbody>
