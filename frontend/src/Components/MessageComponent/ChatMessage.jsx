@@ -32,10 +32,30 @@ const formatTime = (ts) => {
   return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 };
 
+const QUICK_REPLIES = ["Is this yours?", "I think I found it.", "Where can we meet?", "Thank you!"];
+const GROUP_GAP = 5 * 60 * 1000;
+
+const dayLabel = (ts) => {
+  if (!ts) return "";
+  const day = new Date(ts);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (day.toDateString() === new Date().toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return day.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+// Same person, same day, within five minutes
+const sameGroup = (a, b) =>
+  Boolean(a && b) && a.sender === b.sender && dayLabel(a.time) === dayLabel(b.time) &&
+  Math.abs((b.time || 0) - (a.time || 0)) < GROUP_GAP;
+
 const ChatMessage = () => {
   const navigate = useNavigate();
   const clientRef = useRef(null);
   const listRef = useRef(null);
+  const atBottomRef = useRef(true);
+  const [hasNew, setHasNew] = useState(false);
 
   // loading | connecting | connected | reconnecting | auth | failed
   const [status, setStatus] = useState("loading");
@@ -103,12 +123,6 @@ const ChatMessage = () => {
           everConnected = true;
           setStatus("connected");
 
-          // Register this user as online (the server uses the login session, not this body)
-          client.publish({
-            destination: "/app/register",
-            body: JSON.stringify({ sender: user }),
-          });
-
           client.subscribe("/topic/messages", (payload) => {
             try {
               const msg = JSON.parse(payload.body);
@@ -131,6 +145,16 @@ const ChatMessage = () => {
               console.error("Bad user list:", e);
             }
           });
+
+          // Register as online after a short pause: the server may otherwise send the
+          // user list before the subscription above is ready
+          setTimeout(() => {
+            if (cancelled || !client.connected) return;
+            client.publish({
+              destination: "/app/register",
+              body: JSON.stringify({ sender: user }),
+            });
+          }, 500);
         },
 
         onStompError: (frame) => {
@@ -176,11 +200,25 @@ const ChatMessage = () => {
     }
   }, [messages, username, historyLoaded]);
 
-  // Keep the newest message in view
-  useEffect(() => {
+  const scrollToBottom = () => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, status]);
+    atBottomRef.current = true;
+    setHasNew(false);
+  };
+
+  // Follow new messages, unless the user has scrolled up to read older ones
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (atBottomRef.current || last?.sender === username) scrollToBottom();
+    else setHasNew(true);
+  }, [messages, username]);
+
+  const onScroll = () => {
+    const el = listRef.current;
+    atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    if (atBottomRef.current) setHasNew(false);
+  };
 
   const sendMessage = () => {
     const text = input.trim();
@@ -308,7 +346,7 @@ const ChatMessage = () => {
                 </div>
               )}
 
-              <div className="ch-messages" ref={listRef}>
+              <div className="ch-messages" ref={listRef} onScroll={onScroll}>
                 {messages.length === 0 && (
                   <div className="ch-empty">
                     <FiMessageCircle className="ch-empty-icon" />
@@ -317,19 +355,41 @@ const ChatMessage = () => {
                 )}
                 {messages.map((msg, i) => {
                   const mine = msg.sender === username;
+                  const prev = messages[i - 1];
+                  const first = !sameGroup(prev, msg);
+                  const day = dayLabel(msg.time);
                   return (
-                    <div
-                      key={i}
-                      className={`ch-msg ${mine ? "ch-msg-self" : "ch-msg-other"}`}
-                    >
-                      {!mine && <span className="ch-msg-name">{msg.sender}</span>}
-                      <div className="ch-bubble">{msg.content}</div>
-                      {msg.time && (
-                        <span className="ch-msg-time">{formatTime(msg.time)}</span>
-                      )}
-                    </div>
+                    <React.Fragment key={i}>
+                      {day && day !== dayLabel(prev?.time) && <div className="ch-day">{day}</div>}
+                      <div className={`ch-msg ${mine ? "ch-msg-self" : "ch-msg-other"}${first ? "" : " ch-msg-joined"}`}>
+                        {!mine && first && (
+                          <span className="ch-msg-name">
+                            <span className="ch-mini">{initialsOf(msg.sender)}</span> {msg.sender}
+                          </span>
+                        )}
+                        <div className="ch-bubble">
+                          {msg.content}
+                          {msg.time && <span className="ch-msg-time">{formatTime(msg.time)}</span>}
+                        </div>
+                      </div>
+                    </React.Fragment>
                   );
                 })}
+              </div>
+
+              {hasNew && (
+                <button type="button" className="ch-new" onClick={scrollToBottom}>
+                  New messages ↓
+                </button>
+              )}
+
+              <div className="ch-quick">
+                {QUICK_REPLIES.map((text) => (
+                  <button type="button" key={text} onClick={() => setInput(text)}
+                    disabled={status !== "connected"}>
+                    {text}
+                  </button>
+                ))}
               </div>
 
               <form
@@ -339,8 +399,8 @@ const ChatMessage = () => {
                   sendMessage();
                 }}
               >
-                <input
-                  type="text"
+                <textarea
+                  rows={Math.min(4, input.split("\n").length)}
                   className="ch-input"
                   placeholder={
                     status === "connected" ? "Type a message..." : "Reconnecting..."
@@ -350,6 +410,12 @@ const ChatMessage = () => {
                   autoComplete="off"
                   disabled={status !== "connected"}
                   onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
                 />
                 <button
                   type="submit"
