@@ -11,6 +11,35 @@ import {
 } from "react-icons/fi";
 import { getAllStudents, deleteStudent } from "../../Services/LoginService";
 import "./StudentList.css";
+import { createPortal } from "react-dom";
+
+// The student's photo in the round circle (click to enlarge), or their initials
+const StudentAvatar = ({ username, initials }) => {
+  const [missing, setMissing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const src = `/lostfound/profile-photo/${encodeURIComponent(username)}`;
+
+  if (missing) return <span className="sl-avatar">{initials}</span>;
+
+  return (
+    <>
+      <button type="button" className="sl-avatar" onClick={() => setOpen(true)}
+        aria-label={`View photo of ${username}`} style={{ border: 0, padding: 0, overflow: "hidden", cursor: "zoom-in" }}>
+        <img src={src} alt="" loading="lazy" onError={() => setMissing(true)}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </button>
+      {open && createPortal(
+        <div role="dialog" aria-modal="true" onClick={() => setOpen(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 1050, background: "rgba(0,0,0,.85)",
+            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
+          <img src={src} alt={username} style={{ maxWidth: "90%", maxHeight: "80vh" }} />
+          <button type="button" className="btn btn-light btn-sm">Close</button>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
 
 const initialsOf = (student) => {
   const source = (student.personalName || student.username || "?").trim();
@@ -191,7 +220,7 @@ const StudentList = () => {
                       <tr key={student.username}>
                         <td>
                           <div className="sl-person">
-                            <span className="sl-avatar">{initialsOf(student)}</span>
+                            <StudentAvatar username={student.username} initials={initialsOf(student)} />
                             <span className="sl-strong">
                               {student.personalName || student.username}
                             </span>

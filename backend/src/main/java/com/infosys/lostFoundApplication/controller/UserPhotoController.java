@@ -32,6 +32,20 @@ public class UserPhotoController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Admins can view (not change) any user's photo
+    @GetMapping("/{username}")
+    public ResponseEntity<byte[]> getForAdmin(@PathVariable String username, HttpSession session) {
+        if (!"Admin".equals(session.getAttribute("role"))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        return photos.findById(username)
+                .map(p -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noStore())
+                        .body(p.getData()))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @PutMapping(consumes = MediaType.IMAGE_JPEG_VALUE)
     public ResponseEntity<String> put(@RequestBody byte[] data, HttpSession session) {
         String userId = (String) session.getAttribute("userId");
