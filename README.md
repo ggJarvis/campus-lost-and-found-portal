@@ -1,4 +1,4 @@
-hello<div align="center">
+<div align="center">
 
 [<img src="docs/banner.svg" alt="Campus Compass: Lost & Found" width="100%">](https://campus-lost-and-found-portal-six.vercel.app)
 
@@ -84,6 +84,9 @@ Both reports are marked as resolved, the match is recorded, and the owner and th
 - Follow their own reports and see when an item is found or returned
 - Personal dashboard with activity and shortcuts
 - Edit their name and email, and change their password
+- Edit or delete their own reports until they are matched
+- See a notification when one of their items is matched
+- Reset a forgotten password by email
 - Live chat with other signed-in users
 
 </td>
@@ -180,11 +183,15 @@ flowchart LR
 | Risk | How it is handled |
 |---|---|
 | Reading data without signing in | Every data endpoint checks the session and answers `401` otherwise |
+| Editing another student's report | Only the owner or an admin can edit or delete it, and matched items are locked for students |
 | A student using admin features | Roles are checked on the server and answer `403`, so hiding a button in the UI is never the only protection |
 | Overwriting someone else's report | The server assigns the item ID, owner and starting status, and never overwrites an existing item |
 | Taking over an account by registering it again | Duplicate usernames are rejected, and public sign-ups are always created as students |
 | Pretending to be someone else in chat | Chat connections require a session, and the sender name on every message comes from that session |
-| Weak password handling | Passwords are stored hashed, the length rule is enforced on the server, and changing a password requires the current one |
+| Weak password handling | Passwords are stored hashed, must be 8 to 64 characters when set, and changing one from the profile requires the current one |
+| Stolen or guessed reset links | Links use a random token, work once and expire after 30 minutes. Only the token's hash is stored |
+| Finding out which accounts exist | Forgot password gives the same reply whether or not the account exists |
+| Old sessions after a password change | Other sessions are signed out on their next request, and the owner is emailed |
 | Secrets in the source code | Database credentials and the deploy hook are supplied through environment variables and repository secrets |
 
 ## Getting started
@@ -206,6 +213,9 @@ The backend reads its settings from environment variables:
 | `SPRING_DATASOURCE_PASSWORD` | Database password |
 | `PORT` | Server port (defaults to `9595`) |
 | `APP_CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed browser origins (defaults to `http://localhost:3535`) |
+| `BREVO_API_KEY` | Brevo API key used to send email |
+| `MAIL_SENDER` | Sender address verified in Brevo |
+| `APP_URL` | Frontend address used in password reset links, without a trailing `/` (defaults to `http://localhost:3535`) |
 
 Never commit credentials. Set them in your shell or in a local, git-ignored file.
 
@@ -237,6 +247,8 @@ docker compose up --build
 ```
 
 See `docker-compose.yml` for the ports and variables it uses.
+
+Email is optional locally. Without `BREVO_API_KEY`, the password reset link is written to the backend log (`docker compose logs backend`). To send real email, put `BREVO_API_KEY` and `MAIL_SENDER` in a git-ignored `.env` file in the project root.
 
 ### Creating an administrator
 
@@ -291,6 +303,8 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 | `GET /me`, `GET /role`, `GET /user` | Current user details | Login |
 | `PUT /profile` | Edit own name and email | Login |
 | `PUT /password` | Change own password | Login |
+| `POST /forgot-password` | Request a reset link by username | Public |
+| `POST /reset-password` | Set a new password with a reset token | Public |
 | `GET /student` | List students | Admin |
 | `DELETE /login/{username}` | Delete a student | Admin |
 | `GET /lost-id`, `GET /found-id` | Preview the next item ID for a form | Login |
@@ -298,9 +312,10 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 | `GET /lost-user`, `GET /found-user` | The caller's own reports | Login |
 | `GET /lost`, `GET /found` | Every report | Admin |
 | `GET /lost/{id}`, `GET /found/{id}` | One item | Owner or Admin |
-| `PUT`, `DELETE` on `/lost` and `/found` | Update or delete a report | Admin |
+| `PUT /lost`, `PUT /found`, `DELETE /lost/{id}`, `DELETE /found/{id}` | Update or delete a report | Owner (unmatched only) or Admin |
 | `GET /found-id/{lostItemId}` | Smart match candidates for a lost item | Admin |
 | `GET /match`, `POST /match` | List and confirm matches | Admin |
+| `GET /match/mine` | The caller's own matches | Login |
 | `/ws` (SockJS and STOMP) | Live chat | Login |
 
 </details>
@@ -334,7 +349,8 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 
 - The free hosting tier sleeps when idle, so the first request after a quiet period is slow.
 - Sessions are kept in the backend's memory, so every backend restart signs users out.
-- Forgot password is not implemented yet, and emails are not verified.
+- Email addresses are not verified, so a mistyped one will not receive reset links.
+- Email sent from a free mailbox address may land in spam.
 - Chat history is stored in the browser only.
 
 ## Roadmap
@@ -345,10 +361,11 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 - [x] Live campus chat
 - [x] Profile settings: edit details and change password
 - [x] Automated testing, container builds and deployment
-- [ ] Forgot password by email
+- [x] Forgot password by email
+- [x] Notifications when an item is matched
+- [x] Edit and delete for a user's own reports
+- [x] Sign out other sessions on password change
 - [ ] Photos on item reports
-- [ ] Notifications when an item is matched
-- [ ] Edit and delete for a user's own reports
 - [ ] Persistent sessions that survive restarts
 - [ ] Login attempt limits
 
