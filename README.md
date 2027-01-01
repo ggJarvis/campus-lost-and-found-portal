@@ -87,6 +87,8 @@ Both reports are marked as resolved, the match is recorded, and the owner and th
 - Edit or delete their own reports until they are matched
 - See a notification when one of their items is matched
 - Reset a forgotten password by email
+- Add a photo to a report, shown as a thumbnail with a full-size viewer
+- Add a profile photo at registration or from the profile page
 - Live chat with other signed-in users
 
 </td>
@@ -97,7 +99,8 @@ Both reports are marked as resolved, the match is recorded, and the owner and th
 - Browse every lost and found report, with search and status filters
 - Smart match suggestions for each lost item, with a confirmation step
 - Review all confirmed matches
-- Manage student accounts
+- Manage student accounts, with their profile photos in the student list
+- Compare lost and found item photos side by side before confirming a match
 - Analytics dashboard: totals, resolution rate, activity over the last six months, top categories and locations
 
 </td>
@@ -192,6 +195,7 @@ flowchart LR
 | Stolen or guessed reset links | Links use a random token, work once and expire after 30 minutes. Only the token's hash is stored |
 | Finding out which accounts exist | Forgot password gives the same reply whether or not the account exists |
 | Old sessions after a password change | Other sessions are signed out on their next request, and the owner is emailed |
+| Access to photos | Item photos are visible to the owner and admins. Profile photos are visible to their owner and admins. Uploads must be small JPEG files |
 | Secrets in the source code | Database credentials and the deploy hook are supplied through environment variables and repository secrets |
 
 ## Getting started
@@ -316,6 +320,10 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 | `GET /found-id/{lostItemId}` | Smart match candidates for a lost item | Admin |
 | `GET /match`, `POST /match` | List and confirm matches | Admin |
 | `GET /match/mine` | The caller's own matches | Login |
+| `GET /photo/{itemId}` | View an item photo | Owner or Admin |
+| `PUT`, `DELETE /photo/{itemId}` | Add, replace or remove an item photo | Owner (unmatched only) or Admin |
+| `GET`, `PUT`, `DELETE /profile-photo` | The caller's own profile photo | Login |
+| `GET /profile-photo/{username}` | View a user's profile photo | Admin |
 | `/ws` (SockJS and STOMP) | Live chat | Login |
 
 </details>
@@ -352,6 +360,7 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 - Email addresses are not verified, so a mistyped one will not receive reset links.
 - Email sent from a free mailbox address may land in spam.
 - Chat history is stored in the browser only.
+- Photos are stored in the database, so they count towards its storage limit.
 
 ## Roadmap
 
@@ -365,7 +374,8 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 - [x] Notifications when an item is matched
 - [x] Edit and delete for a user's own reports
 - [x] Sign out other sessions on password change
-- [ ] Photos on item reports
+- [x] Photos on item reports, compared side by side when matching
+- [x] Profile photos
 - [ ] Persistent sessions that survive restarts
 - [ ] Login attempt limits
 
