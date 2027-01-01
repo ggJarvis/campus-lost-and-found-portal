@@ -15,6 +15,9 @@ import com.infosys.lostFoundApplication.dao.FoundItemRepository;
 @Service
 public class FoundItemService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.infosys.lostFoundApplication.dao.ItemPhotoRepository photos;
+
     private static final int MAX_TEXT = 100;
 
     // Thrown when an item has already been matched and can no longer be changed
@@ -80,6 +83,7 @@ public class FoundItemService {
     public void deleteFoundItem(String id, String username, boolean admin) {
         findChangeable(id, username, admin);
         repository.deleteById(id);
+        photos.deleteById(id);
     }
 
     private FoundItem findChangeable(String id, String username, boolean admin) {

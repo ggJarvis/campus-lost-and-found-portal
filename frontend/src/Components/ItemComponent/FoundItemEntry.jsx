@@ -13,6 +13,7 @@ import {
 import { getUserId } from "../../Services/LoginService";
 import { generateId, saveFoundItem } from "../../Services/FoundItemService";
 import "./FoundItemEntry.css";
+import { uploadPhoto } from "./ItemPhoto";
 
 const emptyForm = {
   foundItemId: "",
@@ -64,6 +65,8 @@ const FoundItemEntry = () => {
 
   const [newId, setNewId] = useState("");
   const [fdate, setFdate] = useState(todayLocal());
+  const [photo, setPhoto] = useState(null);
+  const [photoKey, setPhotoKey] = useState(0);
   const [userId, setUserId] = useState("");
 
   const initForm = async () => {
@@ -100,6 +103,8 @@ const FoundItemEntry = () => {
   };
 
   const clearFields = () => {
+    setPhoto(null);
+    setPhotoKey((k) => k + 1);
     setFoundItem(emptyForm);
     setErrors({});
     setFdate(todayLocal());
@@ -127,9 +132,17 @@ const FoundItemEntry = () => {
     try {
       const res = await saveFoundItem(submitData);
       const savedId = typeof res?.data === "string" && res.data ? res.data : submittedId;
+      let photoNote = "";
+      if (photo) {
+        try {
+          await uploadPhoto(savedId, photo);
+        } catch {
+          photoNote = " The photo didn't upload, so add it from your report page.";
+        }
+      }
       clearFields();
       await initForm();
-      setSuccessMsg(`The found item (ID ${savedId}) was submitted successfully.`);
+      setSuccessMsg(`The found item (ID ${savedId}) was submitted successfully.` + photoNote);
     } catch (err) {
       console.error("Save error:", err);
       const data = err?.response?.data;
@@ -222,6 +235,12 @@ const FoundItemEntry = () => {
                 <option key={c} value={c} />
               ))}
             </datalist>
+
+            <div style={{ margin: "16px 0" }}>
+              <label htmlFor="photo">Photo (optional)</label>
+              <input key={photoKey} id="photo" type="file" accept="image/*" className="form-control"
+                onChange={(e) => setPhoto(e.target.files[0] || null)} />
+            </div>
 
             {loadError && <div className="ff-alert" role="alert">{loadError}</div>}
             {submitError && <div className="ff-alert" role="alert">{submitError}</div>}

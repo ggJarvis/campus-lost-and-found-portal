@@ -21,6 +21,7 @@ import {
 } from "../../Services/FoundItemService";
 import { getRole } from "../../Services/LoginService";
 import "./FoundItemsReport.css";
+import ItemPhoto from "./ItemPhoto";
 
 const MAX_TEXT = 100;
 
@@ -425,7 +426,10 @@ const FoundItemsReport = () => {
                     return (
                       <tr key={id}>
                         <td className="fr-mono">{id}</td>
-                        <td className="fr-strong">{item.foundItemName}</td>
+                        <td className="fr-strong">
+                          {item.foundItemName}
+                          <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
+                        </td>
                         <td>{item.category}</td>
                         <td>{item.color}</td>
                         <td>{item.brand}</td>

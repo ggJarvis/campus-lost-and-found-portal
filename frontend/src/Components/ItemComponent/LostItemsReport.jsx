@@ -22,6 +22,7 @@ import {
 } from "../../Services/LostItemService";
 import { getRole } from "../../Services/LoginService";
 import "./LostItemsReport.css";
+import ItemPhoto from "./ItemPhoto";
 
 const MAX_TEXT = 100;
 
@@ -427,7 +428,10 @@ const LostItemsReport = () => {
                     return (
                       <tr key={id}>
                         <td className="lr-mono">{id}</td>
-                        <td className="lr-strong">{item.lostItemName}</td>
+                        <td className="lr-strong">
+                          {item.lostItemName}
+                          <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
+                        </td>
                         <td>{item.category}</td>
                         <td>{item.color}</td>
                         <td>{item.brand}</td>
