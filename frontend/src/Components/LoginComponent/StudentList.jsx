@@ -203,7 +203,7 @@ const StudentList = () => {
 
           {!loading && !error && filtered.length > 0 && (
             <div className="sl-table-wrap">
-              <table className="sl-table">
+              <table className="sl-table rt">
                 <thead>
                   <tr>
                     <th>Student</th>
@@ -218,7 +218,7 @@ const StudentList = () => {
                     const isDeleting = deletingUser === student.username;
                     return (
                       <tr key={student.username}>
-                        <td>
+                        <td data-label="Student">
                           <div className="sl-person">
                             <StudentAvatar username={student.username} initials={initialsOf(student)} />
                             <span className="sl-strong">
@@ -226,9 +226,9 @@ const StudentList = () => {
                             </span>
                           </div>
                         </td>
-                        <td className="sl-mono">{student.username}</td>
-                        <td>{student.email || "-"}</td>
-                        <td>
+                        <td data-label="Username" className="sl-mono">{student.username}</td>
+                        <td data-label="Email">{student.email || "-"}</td>
+                        <td data-label="Action">
                           {!isPending ? (
                             <button
                               type="button"

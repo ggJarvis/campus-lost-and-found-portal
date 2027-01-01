@@ -128,7 +128,7 @@ const MatchItemList = () => {
 
           {!loading && !error && filtered.length > 0 && (
             <div className="ml-table-wrap">
-              <table className="ml-table">
+              <table className="ml-table rt">
                 <thead>
                   <tr>
                     <th>Lost item ID</th>
@@ -142,12 +142,12 @@ const MatchItemList = () => {
                 <tbody>
                   {filtered.map((m, i) => (
                     <tr key={`${m.matchItemId?.lostItemId}-${m.matchItemId?.foundItemId}-${i}`}>
-                      <td className="ml-mono">{m.matchItemId?.lostItemId}</td>
-                      <td className="ml-mono">{m.matchItemId?.foundItemId}</td>
-                      <td className="ml-strong">{m.itemName}</td>
-                      <td>{m.category}</td>
-                      <td>{m.lostUsername}</td>
-                      <td>{m.foundUsername}</td>
+                      <td data-label="Lost item ID" className="ml-mono">{m.matchItemId?.lostItemId}</td>
+                      <td data-label="Found item ID" className="ml-mono">{m.matchItemId?.foundItemId}</td>
+                      <td data-label="Item" className="ml-strong">{m.itemName}</td>
+                      <td data-label="Category">{m.category}</td>
+                      <td data-label="Lost by">{m.lostUsername}</td>
+                      <td data-label="Found by">{m.foundUsername}</td>
                     </tr>
                   ))}
                 </tbody>

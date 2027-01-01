@@ -63,4 +63,6 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, String> {
 	     }
 	 }
 
+
+    boolean existsByUsername(String username);
 }

@@ -1,0 +1,86 @@
+/* Site-wide fixes for small and touch screens */
+
+/* Below this width the wide tables turn into one card per row,
+   so nothing (including the action buttons) is hidden off to the side */
+@media (max-width: 1365px) {
+  body table.rt.rt { display: block; min-width: 0; }
+  body table.rt.rt thead { display: none; }
+  body table.rt.rt tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 12px;
+    padding: 12px;
+  }
+  body table.rt.rt tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid #d3dcee;
+    border-radius: 12px;
+  }
+  body table.rt.rt td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  body table.rt.rt td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #5b6b86;
+  }
+  body table.rt.rt td[data-label="Item"],
+  body table.rt.rt td[data-label="Student"],
+  body table.rt.rt td[data-label="Email"],
+  body table.rt.rt td[data-label="Action"],
+  body table.rt.rt td[data-label="Actions"],
+  body table.rt.rt td[colspan] { grid-column: 1 / -1; }
+  body table.rt.rt td[data-label^="Action"] > div { flex-wrap: wrap; }
+  /* The photo comparison opened under a row spans the whole grid */
+  body table.rt.rt tr:has(> td[colspan]) { grid-column: 1 / -1; }
+}
+
+/* Easier tapping, and no zoom-in when an iPhone focuses a field */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea { font-size: 16px !important; }
+  table.rt button,
+  table.rt td label.btn { min-height: 40px; min-width: 40px; }
+}
+
+/* Filter tabs stay on one line on narrow phones */
+@media (max-width: 420px) {
+  body [role="tablist"] [role="tab"] { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 359px) {
+  body [role="tablist"] { flex-wrap: wrap; }
+}
+
+/* An open phone menu scrolls if it is taller than the screen */
+body nav[class*="linksOpen"] {
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+}
+
+/* Keep "3 online" on one line in the chat header */
+body .ch-page .ch-chat-head button { white-space: nowrap; flex-shrink: 0; }
+
+/* Short screens (phones held sideways): leave room for the message box */
+@media (max-height: 500px) and (max-width: 1000px) {
+  body .ch-page .ch-shell { min-height: 0; }
+  body .ch-page .ch-users-head,
+  body .ch-page .ch-chat-head { height: 52px; flex-basis: 52px; padding-top: 4px; padding-bottom: 4px; }
+  body .ch-page .ch-users { max-height: 28dvh; overflow-y: auto; flex: 0 0 auto; }
+}

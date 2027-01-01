@@ -402,7 +402,7 @@ const FoundItemsReport = () => {
 
           {!loading && !error && filtered.length > 0 && (
             <div className="fr-table-wrap">
-              <table className="fr-table">
+              <table className="fr-table rt">
                 <thead>
                   <tr>
                     <th>ID</th>
@@ -425,23 +425,23 @@ const FoundItemsReport = () => {
                     const deleting = deletingId === id;
                     return (
                       <tr key={id}>
-                        <td className="fr-mono">{id}</td>
-                        <td className="fr-strong">
+                        <td data-label="ID" className="fr-mono">{id}</td>
+                        <td data-label="Item" className="fr-strong">
                           {item.foundItemName}
                           <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
                         </td>
-                        <td>{item.category}</td>
-                        <td>{item.color}</td>
-                        <td>{item.brand}</td>
-                        <td>{item.location}</td>
-                        <td className="fr-nowrap">{formatDate(item.foundDate)}</td>
-                        {isAdmin && <td>{item.username}</td>}
-                        <td>
+                        <td data-label="Category">{item.category}</td>
+                        <td data-label="Color">{item.color}</td>
+                        <td data-label="Brand">{item.brand}</td>
+                        <td data-label="Location">{item.location}</td>
+                        <td data-label="Date found" className="fr-nowrap">{formatDate(item.foundDate)}</td>
+                        {isAdmin && <td data-label="Reported by">{item.username}</td>}
+                        <td data-label="Status">
                           <span className={`fr-pill ${item.status ? "fr-pill-ok" : "fr-pill-wait"}`}>
                             {item.status ? "Returned" : "Not returned"}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Actions">
                           <div className="fr-actions">
                             {canChange && !confirming && (
                               <>

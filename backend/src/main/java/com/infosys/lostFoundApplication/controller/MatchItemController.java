@@ -1,6 +1,7 @@
 package com.infosys.lostFoundApplication.controller;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.infosys.lostFoundApplication.bean.MatchItem;
 import com.infosys.lostFoundApplication.bean.MatchItemDTO;
 import com.infosys.lostFoundApplication.dao.MatchItemDao;
 import com.infosys.lostFoundApplication.service.MatchItemService;
@@ -41,14 +41,21 @@ public class MatchItemController {
     }
 
     @PostMapping("/match")
-    public ResponseEntity<String> saveMatchItem(@RequestBody MatchItemDTO matchItemDTO, HttpSession session) {
+    // synchronized: two clicks at once must not match the same item twice
+    public synchronized ResponseEntity<String> saveMatchItem(@RequestBody MatchItemDTO request, HttpSession session) {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
 
-        service.updateLostFoundItems(matchItemDTO);
-        MatchItem matchItem = new MatchItem(matchItemDTO);
-        matchItemDao.saveMatchItem(matchItem);
-        return ResponseEntity.ok("Matched");
+        try {
+            service.confirmMatch(request.getLostItemId(), request.getFoundItemId());
+            return ResponseEntity.ok("Matched");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (MatchItemService.AlreadyMatchedException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
     }
 
     // The logged-in user's own matches. The username comes from the session only,

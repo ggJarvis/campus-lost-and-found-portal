@@ -14,4 +14,6 @@ public interface LostItemRepository extends JpaRepository<LostItem, String> {
     
     @Query("SELECT a FROM LostItem a WHERE a.username = ?1")
     public List<LostItem> getLostItemsByUsername(String username);
+
+    boolean existsByUsername(String username);
 }

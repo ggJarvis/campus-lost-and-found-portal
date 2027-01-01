@@ -102,9 +102,17 @@ const SmartSearch = () => {
       await search(false);
     } catch (err) {
       console.error("Save match error:", err);
-      setMatchError(
-        "We couldn't save the match. Please check your connection and try again."
-      );
+      const status = err?.response?.status;
+      if (status === 404 || status === 409) {
+        // Someone else matched or removed an item: say so and refresh the list
+        setMatchError(err.response.data);
+        setPendingId(null);
+        await search(false);
+      } else {
+        setMatchError(
+          "We couldn't save the match. Please check your connection and try again."
+        );
+      }
     } finally {
       setSavingId(null);
     }
@@ -212,7 +220,7 @@ const SmartSearch = () => {
                 </div>
               ) : (
                 <div className="ss-table-wrap">
-                  <table className="ss-table">
+                  <table className="ss-table rt">
                     <thead>
                       <tr>
                         <th>ID</th>
@@ -233,18 +241,18 @@ const SmartSearch = () => {
                         return (
                           <React.Fragment key={item.foundItemId}>
                           <tr>
-                            <td className="ss-mono">{item.foundItemId}</td>
-                            <td className="ss-strong">
+                            <td data-label="ID" className="ss-mono">{item.foundItemId}</td>
+                            <td data-label="Item" className="ss-strong">
                               {item.foundItemName}
                               <ItemPhoto itemId={item.foundItemId} canEdit={false} />
                             </td>
-                            <td>{item.category}</td>
-                            <td>{item.color}</td>
-                            <td>{item.brand}</td>
-                            <td>{item.location}</td>
-                            <td className="ss-nowrap">{formatDate(item.foundDate)}</td>
-                            <td>{item.username}</td>
-                            <td>
+                            <td data-label="Category">{item.category}</td>
+                            <td data-label="Color">{item.color}</td>
+                            <td data-label="Brand">{item.brand}</td>
+                            <td data-label="Location">{item.location}</td>
+                            <td data-label="Date found" className="ss-nowrap">{formatDate(item.foundDate)}</td>
+                            <td data-label="Found by">{item.username}</td>
+                            <td data-label="Action">
                               {!isPending ? (
                                 <button
                                   type="button"

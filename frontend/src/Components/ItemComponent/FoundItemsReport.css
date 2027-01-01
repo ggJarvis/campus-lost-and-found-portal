@@ -491,6 +491,7 @@
   width: 100%;
   max-width: 580px;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: #fbfdff;
   border: 1px solid var(--line);

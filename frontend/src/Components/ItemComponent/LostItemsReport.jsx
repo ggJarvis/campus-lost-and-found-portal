@@ -404,7 +404,7 @@ const LostItemsReport = () => {
 
           {!loading && !error && filtered.length > 0 && (
             <div className="lr-table-wrap">
-              <table className="lr-table">
+              <table className="lr-table rt">
                 <thead>
                   <tr>
                     <th>ID</th>
@@ -427,23 +427,23 @@ const LostItemsReport = () => {
                     const deleting = deletingId === id;
                     return (
                       <tr key={id}>
-                        <td className="lr-mono">{id}</td>
-                        <td className="lr-strong">
+                        <td data-label="ID" className="lr-mono">{id}</td>
+                        <td data-label="Item" className="lr-strong">
                           {item.lostItemName}
                           <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
                         </td>
-                        <td>{item.category}</td>
-                        <td>{item.color}</td>
-                        <td>{item.brand}</td>
-                        <td>{item.location}</td>
-                        <td className="lr-nowrap">{formatDate(item.lostDate)}</td>
-                        {isAdmin && <td>{item.username}</td>}
-                        <td>
+                        <td data-label="Category">{item.category}</td>
+                        <td data-label="Color">{item.color}</td>
+                        <td data-label="Brand">{item.brand}</td>
+                        <td data-label="Location">{item.location}</td>
+                        <td data-label="Date lost" className="lr-nowrap">{formatDate(item.lostDate)}</td>
+                        {isAdmin && <td data-label="Reported by">{item.username}</td>}
+                        <td data-label="Status">
                           <span className={`lr-pill ${item.status ? "lr-pill-ok" : "lr-pill-wait"}`}>
                             {item.status ? "Found" : "Not found"}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Actions">
                           <div className="lr-actions">
                             {isAdmin && canChange && (
                               <button

@@ -29,6 +29,18 @@ public class LostfoundUserService implements UserDetailsService {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
+    private com.infosys.lostFoundApplication.dao.LostItemRepository lostItems;
+
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.FoundItemRepository foundItems;
+
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.MatchItemRepository matches;
+
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.PasswordResetTokenRepository resetTokens;
+
+    @Autowired
     private HttpSession session;
 
     @Override
@@ -74,8 +86,13 @@ public class LostfoundUserService implements UserDetailsService {
         return (String) session.getAttribute("role");
     }
 
+    // A deleted account's reports and matches stay on record under its username,
+    // so that name must not be handed to a new person
     public boolean usernameExists(String username) {
-        return repository.existsById(username);
+        return repository.existsById(username)
+                || lostItems.existsByUsername(username)
+                || foundItems.existsByUsername(username)
+                || matches.existsByLostUsernameOrFoundUsername(username, username);
     }
 
     // Same rule the register form uses
@@ -131,6 +148,7 @@ public class LostfoundUserService implements UserDetailsService {
 
     public void deleteUser(String id) {
         repository.deleteById(id);
+        resetTokens.findById(id).ifPresent(resetTokens::delete); // an old reset link must not outlive the account
     }
 
     // 🟢🟢🟢 Student List page: students only

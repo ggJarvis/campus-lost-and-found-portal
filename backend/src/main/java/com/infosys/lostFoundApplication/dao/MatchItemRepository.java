@@ -12,4 +12,6 @@ public interface MatchItemRepository extends JpaRepository<MatchItem, MatchItemI
     List<MatchItem> findByLostUsernameOrFoundUsername(String lostUsername, String foundUsername);
 
 
+
+    boolean existsByLostUsernameOrFoundUsername(String lostUsername, String foundUsername);
 }
