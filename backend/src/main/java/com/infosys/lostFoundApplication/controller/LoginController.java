@@ -56,6 +56,23 @@ public class LoginController {
         return ResponseEntity.ok(role);
     }
 
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.UserPhotoRepository userPhotos;
+
+    // A bad photo never blocks registration; it can be added from the profile later
+    private void savePhoto(String username, String dataUrl) {
+        String prefix = "data:image/jpeg;base64,";
+        if (dataUrl == null || !dataUrl.startsWith(prefix)) return;
+        try {
+            byte[] data = java.util.Base64.getDecoder().decode(dataUrl.substring(prefix.length()));
+            if (com.infosys.lostFoundApplication.bean.UserPhoto.isValid(data)) {
+                userPhotos.save(new com.infosys.lostFoundApplication.bean.UserPhoto(username, data));
+            }
+        } catch (IllegalArgumentException e) {
+            // not valid base64: register without a photo
+        }
+    }
+
     @PostMapping("/register")
     public ResponseEntity<String> register(@RequestBody LostfoundUser user) {
 
@@ -76,6 +93,7 @@ public class LoginController {
 
         user.setRole("Student"); // public sign-ups are always students
         service.save(user);
+        savePhoto(user.getUsername(), user.getPhoto());
         return ResponseEntity.ok("Registered");
     }
 
@@ -157,6 +175,7 @@ public class LoginController {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
         service.deleteUser(username);
+        userPhotos.deleteById(username);
         return ResponseEntity.ok("Deleted");
     }
 }

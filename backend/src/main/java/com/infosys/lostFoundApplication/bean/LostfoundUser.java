@@ -11,6 +11,14 @@ import jakarta.persistence.Id;
 
 @Entity
 public class LostfoundUser extends User{
+	// Only used to receive the optional photo at registration; not a column here
+	@jakarta.persistence.Transient
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+	private String photo;
+
+	public String getPhoto() { return photo; }
+	public void setPhoto(String photo) { this.photo = photo; }
+
 	@Id
 	private String username;
 	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

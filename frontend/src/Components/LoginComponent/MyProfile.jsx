@@ -34,6 +34,7 @@ import { getLostItemsByUsername } from "../../Services/LostItemService";
 import { getFoundItemsByUsername } from "../../Services/FoundItemService";
 import styles from "./MyProfile.module.css";
 import { clearStorage } from "../../Services/clearStorage";
+import ProfilePhoto from "./ProfilePhoto";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -421,7 +422,7 @@ const MyProfile = () => {
           <div className={styles.layout}>
             {/* ===== Identity card ===== */}
             <aside className={styles.identity}>
-              <div className={styles.avatar}>{initialsOf(user)}</div>
+              <ProfilePhoto className={styles.avatar} initials={initialsOf(user)} />
               <h2 className={styles.name}>{displayName}</h2>
               <span className={styles.roleBadge}>{user.role || "User"}</span>
 

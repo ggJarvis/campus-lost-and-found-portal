@@ -15,6 +15,7 @@ import {
 import { registerNewUser } from "../../Services/LoginService";
 import "./LoginPageV2.css";
 import "./RegisterUserV2.css";
+import { toSquare } from "./ProfilePhoto";
 
 const RegisterUser = () => {
   const navigate = useNavigate();
@@ -40,6 +41,18 @@ const RegisterUser = () => {
     setlostFoundUser({ ...lostFoundUser, [name]: value });
     if (errors[name]) setErrors({ ...errors, [name]: "" });
     if (serverError) setServerError("");
+  };
+
+  const onPhotoChange = async (e) => {
+    const file = e.target.files[0];
+    let photo = "";
+    try {
+      if (file) photo = await toSquare(file);
+      setServerError("");
+    } catch {
+      setServerError("That photo couldn't be read. Try another one.");
+    }
+    setlostFoundUser((current) => ({ ...current, photo }));
   };
 
   const onConfirmChange = (e) => {
@@ -315,6 +328,15 @@ const RegisterUser = () => {
                   <p className="lp-field-error">{errors.confirmPassword}</p>
                 )}
               </div>
+            </div>
+
+            <div className="lp-field">
+              <label className="lp-label" htmlFor="photo">Profile photo (optional)</label>
+              <input id="photo" type="file" accept="image/*" className="form-control" onChange={onPhotoChange} />
+              {lostFoundUser.photo && (
+                <img src={lostFoundUser.photo} alt="Preview" className="mt-2"
+                  style={{ width: 64, height: 64, borderRadius: "50%" }} />
+              )}
             </div>
 
             {serverError && (
