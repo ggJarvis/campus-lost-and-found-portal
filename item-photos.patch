@@ -1,0 +1,322 @@
+diff --git a/backend/src/main/java/com/infosys/lostFoundApplication/bean/ItemPhoto.java b/backend/src/main/java/com/infosys/lostFoundApplication/bean/ItemPhoto.java
+new file mode 100644
+index 0000000..4542e11
+--- /dev/null
++++ b/backend/src/main/java/com/infosys/lostFoundApplication/bean/ItemPhoto.java
+@@ -0,0 +1,26 @@
++package com.infosys.lostFoundApplication.bean;
++
++import jakarta.persistence.Column;
++import jakarta.persistence.Entity;
++import jakarta.persistence.Id;
++
++// Kept in its own table so that item lists never load image data
++@Entity
++public class ItemPhoto {
++
++    @Id
++    private String itemId;
++
++    @Column(columnDefinition = "MEDIUMBLOB", nullable = false)
++    private byte[] data;
++
++    public ItemPhoto() {
++    }
++
++    public ItemPhoto(String itemId, byte[] data) {
++        this.itemId = itemId;
++        this.data = data;
++    }
++
++    public byte[] getData() { return data; }
++}
+diff --git a/backend/src/main/java/com/infosys/lostFoundApplication/controller/ItemPhotoController.java b/backend/src/main/java/com/infosys/lostFoundApplication/controller/ItemPhotoController.java
+new file mode 100644
+index 0000000..072f092
+--- /dev/null
++++ b/backend/src/main/java/com/infosys/lostFoundApplication/controller/ItemPhotoController.java
+@@ -0,0 +1,89 @@
++package com.infosys.lostFoundApplication.controller;
++
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.http.CacheControl;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.MediaType;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.bind.annotation.*;
++
++import com.infosys.lostFoundApplication.bean.FoundItem;
++import com.infosys.lostFoundApplication.bean.ItemPhoto;
++import com.infosys.lostFoundApplication.bean.LostItem;
++import com.infosys.lostFoundApplication.dao.FoundItemRepository;
++import com.infosys.lostFoundApplication.dao.ItemPhotoRepository;
++import com.infosys.lostFoundApplication.dao.LostItemDao;
++
++import jakarta.servlet.http.HttpSession;
++
++@RestController
++@RequestMapping("/lostfound/photo")
++public class ItemPhotoController {
++
++    private static final int MAX_BYTES = 400_000;
++
++    @Autowired
++    private ItemPhotoRepository photos;
++
++    @Autowired
++    private LostItemDao lostItems;
++
++    @Autowired
++    private FoundItemRepository foundItems;
++
++    // null when allowed. Only the owner or an admin; owners can't change resolved items
++    private ResponseEntity<String> denied(String itemId, HttpSession session, boolean changing) {
++        String userId = (String) session.getAttribute("userId");
++        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
++
++        String owner;
++        boolean resolved;
++        if (lostItems.existsById(itemId)) {
++            LostItem item = lostItems.getLostItemById(itemId);
++            owner = item.getUsername();
++            resolved = Boolean.TRUE.equals(item.getStatus());
++        } else {
++            FoundItem item = foundItems.findById(itemId).orElse(null);
++            if (item == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Item not found.");
++            owner = item.getUsername();
++            resolved = Boolean.TRUE.equals(item.getStatus());
++        }
++
++        if ("Admin".equals(session.getAttribute("role"))) return null;
++        if (!userId.equals(owner)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your item.");
++        if (changing && resolved) return ResponseEntity.status(HttpStatus.CONFLICT).body("This item is resolved.");
++        return null;
++    }
++
++    @GetMapping("/{itemId}")
++    public ResponseEntity<?> get(@PathVariable String itemId, HttpSession session) {
++        ResponseEntity<String> no = denied(itemId, session, false);
++        if (no != null) return no;
++        return photos.findById(itemId)
++                .<ResponseEntity<?>>map(p -> ResponseEntity.ok()
++                        .contentType(MediaType.IMAGE_JPEG)
++                        .cacheControl(CacheControl.noStore())
++                        .body(p.getData()))
++                .orElse(ResponseEntity.notFound().build());
++    }
++
++    @PutMapping(value = "/{itemId}", consumes = MediaType.IMAGE_JPEG_VALUE)
++    public ResponseEntity<String> put(@PathVariable String itemId, @RequestBody byte[] data, HttpSession session) {
++        ResponseEntity<String> no = denied(itemId, session, true);
++        if (no != null) return no;
++        boolean jpeg = data.length > 3 && data[0] == (byte) 0xFF && data[1] == (byte) 0xD8 && data[2] == (byte) 0xFF;
++        if (!jpeg || data.length > MAX_BYTES) {
++            return ResponseEntity.badRequest().body("The photo must be a JPEG under 400 KB.");
++        }
++        photos.save(new ItemPhoto(itemId, data));
++        return ResponseEntity.ok("Photo saved");
++    }
++
++    @DeleteMapping("/{itemId}")
++    public ResponseEntity<String> delete(@PathVariable String itemId, HttpSession session) {
++        ResponseEntity<String> no = denied(itemId, session, true);
++        if (no != null) return no;
++        photos.deleteById(itemId);
++        return ResponseEntity.ok("Photo removed");
++    }
++}
+diff --git a/backend/src/main/java/com/infosys/lostFoundApplication/dao/ItemPhotoRepository.java b/backend/src/main/java/com/infosys/lostFoundApplication/dao/ItemPhotoRepository.java
+new file mode 100644
+index 0000000..ad19227
+--- /dev/null
++++ b/backend/src/main/java/com/infosys/lostFoundApplication/dao/ItemPhotoRepository.java
+@@ -0,0 +1,8 @@
++package com.infosys.lostFoundApplication.dao;
++
++import org.springframework.data.jpa.repository.JpaRepository;
++
++import com.infosys.lostFoundApplication.bean.ItemPhoto;
++
++public interface ItemPhotoRepository extends JpaRepository<ItemPhoto, String> {
++}
+diff --git a/backend/src/main/java/com/infosys/lostFoundApplication/service/FoundItemService.java b/backend/src/main/java/com/infosys/lostFoundApplication/service/FoundItemService.java
+index ea911bf..fefc7af 100644
+--- a/backend/src/main/java/com/infosys/lostFoundApplication/service/FoundItemService.java
++++ b/backend/src/main/java/com/infosys/lostFoundApplication/service/FoundItemService.java
+@@ -15,6 +15,9 @@ import com.infosys.lostFoundApplication.dao.FoundItemRepository;
+ @Service
+ public class FoundItemService {
+ 
++    @org.springframework.beans.factory.annotation.Autowired
++    private com.infosys.lostFoundApplication.dao.ItemPhotoRepository photos;
++
+     private static final int MAX_TEXT = 100;
+ 
+     // Thrown when an item has already been matched and can no longer be changed
+@@ -80,6 +83,7 @@ public class FoundItemService {
+     public void deleteFoundItem(String id, String username, boolean admin) {
+         findChangeable(id, username, admin);
+         repository.deleteById(id);
++        photos.deleteById(id);
+     }
+ 
+     private FoundItem findChangeable(String id, String username, boolean admin) {
+diff --git a/backend/src/main/java/com/infosys/lostFoundApplication/service/LostItemService.java b/backend/src/main/java/com/infosys/lostFoundApplication/service/LostItemService.java
+index 066cc58..9772b5f 100644
+--- a/backend/src/main/java/com/infosys/lostFoundApplication/service/LostItemService.java
++++ b/backend/src/main/java/com/infosys/lostFoundApplication/service/LostItemService.java
+@@ -13,6 +13,9 @@ import com.infosys.lostFoundApplication.dao.LostItemDao;
+ @Service
+ public class LostItemService {
+ 
++    @org.springframework.beans.factory.annotation.Autowired
++    private com.infosys.lostFoundApplication.dao.ItemPhotoRepository photos;
++
+ 	private static final int MAX_TEXT = 100;
+ 
+ 	// Thrown when an item has already been matched and can no longer be changed
+@@ -76,6 +79,7 @@ public class LostItemService {
+ 	public void deleteLostItem(String id, String username, boolean admin) {
+ 		findChangeable(id, username, admin);
+ 		lostItemDao.deleteLostItemById(id);
++		photos.deleteById(id);
+ 	}
+ 
+ 	private LostItem findChangeable(String id, String username, boolean admin) {
+diff --git a/frontend/src/Components/ItemComponent/FoundItemsReport.jsx b/frontend/src/Components/ItemComponent/FoundItemsReport.jsx
+index 2af644f..d9882d6 100644
+--- a/frontend/src/Components/ItemComponent/FoundItemsReport.jsx
++++ b/frontend/src/Components/ItemComponent/FoundItemsReport.jsx
+@@ -21,6 +21,7 @@ import {
+ } from "../../Services/FoundItemService";
+ import { getRole } from "../../Services/LoginService";
+ import "./FoundItemsReport.css";
++import ItemPhoto from "./ItemPhoto";
+ 
+ const MAX_TEXT = 100;
+ 
+@@ -425,7 +426,10 @@ const FoundItemsReport = () => {
+                     return (
+                       <tr key={id}>
+                         <td className="fr-mono">{id}</td>
+-                        <td className="fr-strong">{item.foundItemName}</td>
++                        <td className="fr-strong">
++                          {item.foundItemName}
++                          <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
++                        </td>
+                         <td>{item.category}</td>
+                         <td>{item.color}</td>
+                         <td>{item.brand}</td>
+diff --git a/frontend/src/Components/ItemComponent/ItemPhoto.jsx b/frontend/src/Components/ItemComponent/ItemPhoto.jsx
+new file mode 100644
+index 0000000..09bfec1
+--- /dev/null
++++ b/frontend/src/Components/ItemComponent/ItemPhoto.jsx
+@@ -0,0 +1,83 @@
++import React, { useState } from "react";
++import axios from "axios";
++
++// Shrinks the picture in the browser to a JPEG of at most 1000px
++const shrink = async (file) => {
++  const image = await createImageBitmap(file);
++  const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
++  const canvas = document.createElement("canvas");
++  canvas.width = Math.round(image.width * scale);
++  canvas.height = Math.round(image.height * scale);
++  const ctx = canvas.getContext("2d");
++  ctx.fillStyle = "#fff";
++  ctx.fillRect(0, 0, canvas.width, canvas.height);
++  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
++  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
++};
++
++const ItemPhoto = ({ itemId, canEdit }) => {
++  const [open, setOpen] = useState(false);
++  const [version, setVersion] = useState(0);
++  const [missing, setMissing] = useState(false);
++  const [message, setMessage] = useState("");
++  const url = `/lostfound/photo/${itemId}`;
++
++  const reload = (text) => {
++    setMessage(text);
++    setMissing(false);
++    setVersion((v) => v + 1);
++  };
++
++  const run = async (action, done) => {
++    setMessage("Please wait...");
++    try {
++      await action();
++      reload(done);
++    } catch (err) {
++      const data = err?.response?.data;
++      setMessage(typeof data === "string" && data ? data : "That didn't work. Try another photo.");
++    }
++  };
++
++  const upload = (e) => {
++    const file = e.target.files[0];
++    e.target.value = "";
++    if (!file) return;
++    run(async () => {
++      const blob = await shrink(file);
++      await axios.put(url, blob, { headers: { "Content-Type": "image/jpeg" } });
++    }, "Photo saved.");
++  };
++
++  if (!open) {
++    return (
++      <div>
++        <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setOpen(true)}>
++          Photo
++        </button>
++      </div>
++    );
++  }
++
++  return (
++    <div style={{ maxWidth: 220 }}>
++      {missing ? (
++        <small>No photo yet.</small>
++      ) : (
++        <img src={`${url}?v=${version}`} alt={`Item ${itemId}`} style={{ maxWidth: "100%" }}
++          onError={() => setMissing(true)} />
++      )}
++      {canEdit && <input type="file" accept="image/*" className="form-control form-control-sm" onChange={upload} />}
++      {canEdit && !missing && (
++        <button type="button" className="btn btn-link btn-sm p-0 me-2"
++          onClick={() => run(() => axios.delete(url), "Photo removed.")}>
++          Remove
++        </button>
++      )}
++      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setOpen(false)}>Close</button>
++      {message && <small className="d-block">{message}</small>}
++    </div>
++  );
++};
++
++export default ItemPhoto;
+diff --git a/frontend/src/Components/ItemComponent/LostItemsReport.jsx b/frontend/src/Components/ItemComponent/LostItemsReport.jsx
+index 7ea56f0..40d4d50 100644
+--- a/frontend/src/Components/ItemComponent/LostItemsReport.jsx
++++ b/frontend/src/Components/ItemComponent/LostItemsReport.jsx
+@@ -22,6 +22,7 @@ import {
+ } from "../../Services/LostItemService";
+ import { getRole } from "../../Services/LoginService";
+ import "./LostItemsReport.css";
++import ItemPhoto from "./ItemPhoto";
+ 
+ const MAX_TEXT = 100;
+ 
+@@ -427,7 +428,10 @@ const LostItemsReport = () => {
+                     return (
+                       <tr key={id}>
+                         <td className="lr-mono">{id}</td>
+-                        <td className="lr-strong">{item.lostItemName}</td>
++                        <td className="lr-strong">
++                          {item.lostItemName}
++                          <ItemPhoto itemId={id} canEdit={canChange || isAdmin} />
++                        </td>
+                         <td>{item.category}</td>
+                         <td>{item.color}</td>
+                         <td>{item.brand}</td>
