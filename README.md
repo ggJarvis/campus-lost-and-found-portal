@@ -65,7 +65,7 @@ Administrators see found items that could belong to a lost one, using keyword an
 <td width="33%" valign="top">
 
 ### Reunite
-Both reports are marked as resolved, the match is recorded, and the owner and the finder can arrange the handover in the campus chat.
+Both reports are marked as resolved. The finder drops the item at the admin office, and the owner collects it, each confirmed with a private code.
 
 </td>
 </tr>
@@ -89,7 +89,8 @@ Both reports are marked as resolved, the match is recorded, and the owner and th
 - Reset a forgotten password by email
 - Add a photo to a report, shown as a thumbnail with a full-size viewer
 - Add a profile photo at registration or from the profile page
-- Live chat with other signed-in users
+- Live chat with other signed-in users, with day separators, grouped messages and quick replies
+- See drop-off and collection codes in an **Action needed** card
 
 </td>
 <td width="50%" valign="top">
@@ -99,6 +100,7 @@ Both reports are marked as resolved, the match is recorded, and the owner and th
 - Browse every lost and found report, with search and status filters
 - Smart match suggestions for each lost item, with a confirmation step
 - Review all confirmed matches
+- Record drop-off and return by entering the student's code, with a dated history
 - Manage student accounts, with their profile photos in the student list
 - Compare lost and found item photos side by side before confirming a match
 - Analytics dashboard: totals, resolution rate, activity over the last six months, top categories and locations
@@ -170,6 +172,18 @@ flowchart LR
 4. Results are merged without duplicates. The administrator picks one and confirms it.
 5. Confirming marks both items as resolved and stores the match.
 
+## Office handover
+
+```mermaid
+flowchart LR
+  A["Match confirmed"] --> B["Finder drops item<br/>shows drop-off code"]
+  B --> C["Admin confirms<br/>received"]
+  C --> D["Owner collects<br/>shows collection code"]
+  D --> E["Admin checks ID and<br/>confirms returned"]
+```
+
+Each step is stored with its date, time and admin. The return also records which ID was checked.
+
 ## Tech stack
 
 | Layer | Technology |
@@ -196,6 +210,7 @@ flowchart LR
 | Finding out which accounts exist | Forgot password gives the same reply whether or not the account exists |
 | Old sessions after a password change | Other sessions are signed out on their next request, and the owner is emailed |
 | Access to photos | Item photos are visible to the owner and admins. Profile photos are visible to their owner, admins, and the person they are matched with, who also sees their full name. Uploads must be small JPEG files |
+| Someone else collecting an item | Returning needs the owner's private code and an ID check by the admin. Codes are never included in the admin's match list |
 | Secrets in the source code | Database credentials and the deploy hook are supplied through environment variables and repository secrets |
 
 ## Getting started
@@ -320,6 +335,9 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 | `GET /found-id/{lostItemId}` | Smart match candidates for a lost item | Admin |
 | `GET /match`, `POST /match` | List and confirm matches | Admin |
 | `GET /match/mine` | The caller's own matches | Login |
+| `GET /handover/{code}` | Find the match waiting on a code | Admin |
+| `POST /match/{lostId}/{foundId}/received` | Record the finder's drop-off | Admin |
+| `POST /match/{lostId}/{foundId}/returned` | Record the return to the owner | Admin |
 | `GET /browse` | Open found items reported by others, with limited details | Login |
 | `POST /claim`, `GET /claim/mine` | Claim a found item and follow the claim | Login |
 | `GET /claim`, `POST /claim/{id}/approve`, `POST /claim/{id}/reject` | Review pending claims | Admin |
@@ -382,6 +400,7 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 - [x] Sign out other sessions on password change
 - [x] Photos on item reports, compared side by side when matching
 - [x] Profile photos
+- [x] Office handover tracking with codes
 - [ ] Persistent sessions that survive restarts
 - [ ] Login attempt limits
 
