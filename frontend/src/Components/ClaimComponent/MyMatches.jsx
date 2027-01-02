@@ -37,6 +37,32 @@ const Avatar = ({ match }) => {
   );
 };
 
+// Where the item is now, and the code to show at the admin office
+const Handover = ({ match }) => {
+  const when = (ts) => new Date(ts).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  let text = match.side === "lost"
+    ? "Waiting for the finder to drop your item at the admin office."
+    : "Please drop the item at the admin office.";
+  if (match.receivedAt) {
+    text = `Received at the office on ${when(match.receivedAt)}.`;
+    if (match.side === "lost") text += " Collect it with your student ID.";
+  }
+  if (match.returnedAt) text = `Returned to the owner on ${when(match.returnedAt)}.`;
+  const code = match.dropCode || match.collectCode;
+
+  return (
+    <div className="alert alert-info m-2 py-2 small" role="status">
+      {text}
+      {code && (
+        <div>
+          Your {match.dropCode ? "drop-off" : "collection"} code: <strong className="fs-5">{code}</strong>.
+          Show it only to the admin.
+        </div>
+      )}
+    </div>
+  );
+};
+
 // One conversation. It checks for new messages every 4 seconds
 const Conversation = ({ match, onBack, onMessages }) => {
   const url = urlOf(match);
@@ -98,6 +124,8 @@ const Conversation = ({ match, onBack, onMessages }) => {
           <small>{roleOf(match)} · {match.itemName}</small>
         </span>
       </header>
+
+      <Handover match={match} />
 
       <div
         className="pc-messages"

@@ -12,6 +12,34 @@ public class MatchItem {
     private String lostUsername;
     private String foundUsername;
 
+    // Office handover. Codes are never sent with the admin's match list
+    private Long receivedAt;
+    private String receivedBy;
+    private Long returnedAt;
+    private String returnedBy;
+    private String returnNote;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String dropCode;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String collectCode;
+
+    public Long getReceivedAt() { return receivedAt; }
+    public void setReceivedAt(Long receivedAt) { this.receivedAt = receivedAt; }
+    public String getReceivedBy() { return receivedBy; }
+    public void setReceivedBy(String receivedBy) { this.receivedBy = receivedBy; }
+    public Long getReturnedAt() { return returnedAt; }
+    public void setReturnedAt(Long returnedAt) { this.returnedAt = returnedAt; }
+    public String getReturnedBy() { return returnedBy; }
+    public void setReturnedBy(String returnedBy) { this.returnedBy = returnedBy; }
+    public String getReturnNote() { return returnNote; }
+    public void setReturnNote(String returnNote) { this.returnNote = returnNote; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getDropCode() { return dropCode; }
+    public void setDropCode(String dropCode) { this.dropCode = dropCode; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getCollectCode() { return collectCode; }
+    public void setCollectCode(String collectCode) { this.collectCode = collectCode; }
+
     public MatchItem() {
         super();
     }

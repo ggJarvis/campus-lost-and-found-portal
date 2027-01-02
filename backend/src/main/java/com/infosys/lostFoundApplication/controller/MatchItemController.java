@@ -75,16 +75,54 @@ public class MatchItemController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in.");
         }
 
-        List<Map<String, String>> result = matchItemDao.getMatchItemsForUser(userId).stream()
-                .map(m -> Map.of(
+        List<Map<String, Object>> result = matchItemDao.getMatchItemsForUser(userId).stream()
+                .map(m -> withHandover(m, userId, Map.of(
                         "lostItemId", m.getMatchItemId().getLostItemId(),
                         "foundItemId", m.getMatchItemId().getFoundItemId(),
                         "itemName", String.valueOf(m.getItemName()),
                         "side", userId.equals(m.getLostUsername()) ? "lost" : "found",
                         "otherName", fullName(userId.equals(m.getLostUsername())
-                                ? m.getFoundUsername() : m.getLostUsername())))
+                                ? m.getFoundUsername() : m.getLostUsername()))))
                 .toList();
         return ResponseEntity.ok(result);
+    }
+
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.MatchItemRepository matchRepository;
+
+    // Adds the stage dates, plus the one code this user needs right now
+    private Map<String, Object> withHandover(MatchItem m, String userId, Map<String, String> basic) {
+        if (m.getDropCode() == null || m.getCollectCode() == null) {
+            // no two matches share a code, so a code alone identifies the handover
+            java.util.Set<String> used = new java.util.HashSet<>();
+            matchRepository.findAll().forEach(other -> {
+                used.add(other.getDropCode());
+                used.add(other.getCollectCode());
+            });
+            m.setDropCode(unusedCode(used));
+            m.setCollectCode(unusedCode(used));
+            matchRepository.save(m);
+        }
+        Map<String, Object> row = new java.util.HashMap<>(basic);
+        row.put("receivedAt", m.getReceivedAt());
+        row.put("returnedAt", m.getReturnedAt());
+        if (m.getReceivedAt() == null && userId.equals(m.getFoundUsername())) {
+            row.put("dropCode", m.getDropCode());
+        }
+        if (m.getReceivedAt() != null && m.getReturnedAt() == null && userId.equals(m.getLostUsername())) {
+            row.put("collectCode", m.getCollectCode());
+        }
+        return row;
+    }
+
+    private static String unusedCode(java.util.Set<String> used) {
+        String code = newCode();
+        while (!used.add(code)) code = newCode();
+        return code;
+    }
+
+    private static String newCode() {
+        return String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
     }
 
     private String fullName(String username) {

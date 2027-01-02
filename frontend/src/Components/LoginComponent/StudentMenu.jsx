@@ -17,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../Services/LoginService";
 import styles from "./StudentMenu.module.css";
 import NotificationBell from "./NotificationBell";
+import ActionCard from "./ActionCard";
 import { clearStorage } from "../../Services/clearStorage";
 
 const StudentMenu = () => {
@@ -186,6 +187,7 @@ const StudentMenu = () => {
 
       {/* ===== Main ===== */}
       <main className={styles.main}>
+        <ActionCard />
         <section className={styles.hero}>
           <div className={styles.heroText}>
             <div className={styles.rule} />
