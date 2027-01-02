@@ -46,6 +46,13 @@ public class MailService {
                         + " to set a new one, and tell an admin."));
     }
 
+    public void sendMatched(String to, String itemName) {
+        if (to == null || to.isBlank()) return;
+        CompletableFuture.runAsync(() -> send(to, "Your Lost & Found item has been matched",
+                "Hello,\n\nThe item \"" + itemName + "\" has been matched."
+                        + "\n\nSign in and open \"Matches & messages\" to arrange the handover."));
+    }
+
     public void send(String to, String subject, String text) {
         if (!isConfigured()) {
             log.warn("Email not sent: BREVO_API_KEY or MAIL_SENDER is missing");

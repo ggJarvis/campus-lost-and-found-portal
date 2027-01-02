@@ -18,6 +18,9 @@ import ChatMessage from "./Components/MessageComponent/ChatMessage";
 
 import MatchItemList from "./Components/ItemComponent/MatchItemList";
 import AnalysisDashboard from "./Components/ItemComponent/AnalysisDashboard";
+import BrowseItems from "./Components/ClaimComponent/BrowseItems";
+import ClaimReview from "./Components/ClaimComponent/ClaimReview";
+import MyMatches from "./Components/ClaimComponent/MyMatches";
 
 function App() {
   return (
@@ -43,6 +46,9 @@ function App() {
 
         <Route path="/smart-search/:lostItemId" element={<SmartSearch />} />
         <Route path="/chat-msg" element={<ChatMessage />} />
+        <Route path="/browse" element={<BrowseItems />} />
+        <Route path="/claims" element={<ClaimReview />} />
+        <Route path="/my-matches" element={<MyMatches />} />
         <Route path="/student-list" element={<StudentList />} />
 
       </Routes>

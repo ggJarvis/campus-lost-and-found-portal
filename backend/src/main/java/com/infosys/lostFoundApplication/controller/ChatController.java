@@ -1,5 +1,6 @@
 package com.infosys.lostFoundApplication.controller;
 
+import com.infosys.lostFoundApplication.bean.Message;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,6 +32,9 @@ public class ChatController {
 
     @Autowired
     private SimpMessagingTemplate messageTemplate;
+
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.MessageRepository history;
 
     private final Set<String> onlineUsers =
             Collections.synchronizedSet(new HashSet<>());
@@ -73,6 +77,9 @@ public class ChatController {
 
         message.setSender(username);
         message.setContent(content);
+        Message saved = new Message(Message.GENERAL, username, content);
+        history.save(saved);
+        message.setTimestamp(saved.getSentAt());
         messageTemplate.convertAndSend("/topic/messages", message);
     }
 

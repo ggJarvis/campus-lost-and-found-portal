@@ -29,6 +29,9 @@ public class LostfoundUserService implements UserDetailsService {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
+    private com.infosys.lostFoundApplication.dao.MessageRepository messages;
+
+    @Autowired
     private com.infosys.lostFoundApplication.dao.LostItemRepository lostItems;
 
     @Autowired
@@ -92,7 +95,8 @@ public class LostfoundUserService implements UserDetailsService {
         return repository.existsById(username)
                 || lostItems.existsByUsername(username)
                 || foundItems.existsByUsername(username)
-                || matches.existsByLostUsernameOrFoundUsername(username, username);
+                || matches.existsByLostUsernameOrFoundUsername(username, username)
+                || messages.existsBySender(username);
     }
 
     // Same rule the register form uses

@@ -84,3 +84,11 @@ body .ch-page .ch-chat-head button { white-space: nowrap; flex-shrink: 0; }
   body .ch-page .ch-chat-head { height: 52px; flex-basis: 52px; padding-top: 4px; padding-bottom: 4px; }
   body .ch-page .ch-users { max-height: 28dvh; overflow-y: auto; flex: 0 0 auto; }
 }
+
+/* Top menu stays on one line on small laptops and large tablets */
+body header nav[class*="links"] button { white-space: nowrap; }
+@media (min-width: 801px) and (max-width: 1150px) {
+  body header nav[class*="links"] { gap: 2px; }
+  body header nav[class*="links"] button { padding-left: 6px; padding-right: 6px; font-size: 13px; }
+  body header nav[class*="links"] button svg[class*="linkIcon"] { display: none; }
+}

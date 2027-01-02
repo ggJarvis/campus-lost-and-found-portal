@@ -73,7 +73,7 @@ const StudentMenu = () => {
       icon: <FiSearch />,
       title: "Browse found items",
       text: "See what others have handed in.",
-      path: "/found-report",
+      path: "/browse",
     },
     {
       icon: <FiPlusCircle />,
@@ -159,7 +159,7 @@ const StudentMenu = () => {
                     <FiPlusCircle /> Report a found item
                   </button>
                   <button type="button" className={styles.dropItem} onClick={() => go("/found-report")}>
-                    <FiList /> View found items
+                    <FiList /> My found reports
                   </button>
                 </div>
               )}
@@ -169,6 +169,12 @@ const StudentMenu = () => {
               <FiMessageCircle className={styles.linkIcon} /> Chat
             </button>
 
+            <button type="button" className={styles.linkBtn} onClick={() => go("/browse")}>
+              <FiSearch className={styles.linkIcon} /> Browse
+            </button>
+            <button type="button" className={styles.linkBtn} onClick={() => go("/my-matches")}>
+              <FiMessageCircle className={styles.linkIcon} /> Matches
+            </button>
             <NotificationBell />
 
             <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
@@ -192,7 +198,7 @@ const StudentMenu = () => {
               <button type="button" className={styles.primaryBtn} onClick={() => go("/lost-entry")}>
                 Report a lost item
               </button>
-              <button type="button" className={styles.secondaryBtn} onClick={() => go("/found-report")}>
+              <button type="button" className={styles.secondaryBtn} onClick={() => go("/browse")}>
                 Browse found items
               </button>
             </div>

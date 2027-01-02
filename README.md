@@ -195,7 +195,7 @@ flowchart LR
 | Stolen or guessed reset links | Links use a random token, work once and expire after 30 minutes. Only the token's hash is stored |
 | Finding out which accounts exist | Forgot password gives the same reply whether or not the account exists |
 | Old sessions after a password change | Other sessions are signed out on their next request, and the owner is emailed |
-| Access to photos | Item photos are visible to the owner and admins. Profile photos are visible to their owner and admins. Uploads must be small JPEG files |
+| Access to photos | Item photos are visible to the owner and admins. Profile photos are visible to their owner, admins, and the person they are matched with, who also sees their full name. Uploads must be small JPEG files |
 | Secrets in the source code | Database credentials and the deploy hook are supplied through environment variables and repository secrets |
 
 ## Getting started
@@ -320,6 +320,12 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 | `GET /found-id/{lostItemId}` | Smart match candidates for a lost item | Admin |
 | `GET /match`, `POST /match` | List and confirm matches | Admin |
 | `GET /match/mine` | The caller's own matches | Login |
+| `GET /browse` | Open found items reported by others, with limited details | Login |
+| `POST /claim`, `GET /claim/mine` | Claim a found item and follow the claim | Login |
+| `GET /claim`, `POST /claim/{id}/approve`, `POST /claim/{id}/reject` | Review pending claims | Admin |
+| `GET /messages/general` | Campus chat history | Login |
+| `GET`, `POST /messages/{lostId}/{foundId}` | Private chat between owner and finder | The two matched users |
+| `GET /messages/{lostId}/{foundId}/photo` | The other person's profile photo | The two matched users |
 | `GET /photo/{itemId}` | View an item photo | Owner or Admin |
 | `PUT`, `DELETE /photo/{itemId}` | Add, replace or remove an item photo | Owner (unmatched only) or Admin |
 | `GET`, `PUT`, `DELETE /profile-photo` | The caller's own profile photo | Login |
@@ -359,7 +365,7 @@ All endpoints live under `/lostfound`. "Login" means a valid session, and "Admin
 - Sessions are kept in the backend's memory, so every backend restart signs users out.
 - Email addresses are not verified, so a mistyped one will not receive reset links.
 - Email sent from a free mailbox address may land in spam.
-- Chat history is stored in the browser only.
+- Private messages refresh every few seconds and have no unread badge.
 - Photos are stored in the database, so they count towards its storage limit.
 
 ## Roadmap

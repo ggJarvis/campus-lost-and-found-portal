@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
 import {
@@ -14,7 +15,7 @@ import { getUserDetails } from "../../Services/LoginService";
 import "./ChatMessage.css";
 
 const MAX_LENGTH = 500;
-const MAX_STORED = 200;
+const MAX_SHOWN = 200;
 const MAX_ATTEMPTS = 4;
 
 const initialsOf = (name) => {
@@ -63,7 +64,6 @@ const ChatMessage = () => {
   const [username, setUsername] = useState("");
   const [role, setRole] = useState("");
   const [messages, setMessages] = useState([]);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [users, setUsers] = useState([]);
   const [input, setInput] = useState("");
   const [showUsers, setShowUsers] = useState(false);
@@ -99,16 +99,8 @@ const ChatMessage = () => {
         return;
       }
 
-      // Chat history is kept in this browser only, separately for each user
       setUsername(user);
-      try {
-        const saved = localStorage.getItem(`chatMessages:${user}`);
-        const parsed = saved ? JSON.parse(saved) : [];
-        setMessages(Array.isArray(parsed) ? parsed : []);
-      } catch {
-        setMessages([]);
-      }
-      setHistoryLoaded(true);
+
       setStatus("connecting");
 
       const wsUrl = process.env.REACT_APP_WS_URL || "/lostfound/ws";
@@ -129,13 +121,28 @@ const ChatMessage = () => {
               setMessages((prev) =>
                 [
                   ...prev,
-                  { sender: msg.sender, content: msg.content, time: Date.now() },
-                ].slice(-MAX_STORED)
+                  { sender: msg.sender, content: msg.content, time: msg.timestamp || Date.now() },
+                ].slice(-MAX_SHOWN)
               );
             } catch (e) {
               console.error("Bad chat message:", e);
             }
           });
+
+          // Saved history, plus anything that arrived while it was loading
+          axios
+            .get("/lostfound/messages/general")
+            .then((res) => {
+              if (cancelled || !Array.isArray(res.data)) return;
+              const key = (m) => `${m.time}|${m.sender}|${m.content}`;
+              const saved = new Set(res.data.map(key));
+              setMessages((prev) =>
+                [...res.data, ...prev.filter((m) => !saved.has(key(m)))]
+                  .sort((a, b) => a.time - b.time)
+                  .slice(-MAX_SHOWN)
+              );
+            })
+            .catch((e) => console.error("Could not load chat history:", e));
 
           client.subscribe("/topic/users", (payload) => {
             try {
@@ -186,19 +193,6 @@ const ChatMessage = () => {
       clientRef.current = null;
     };
   }, [attempt]);
-
-  // Save history for this user
-  useEffect(() => {
-    if (!username || !historyLoaded) return;
-    try {
-      localStorage.setItem(
-        `chatMessages:${username}`,
-        JSON.stringify(messages.slice(-MAX_STORED))
-      );
-    } catch {
-      /* storage full or unavailable: ignore */
-    }
-  }, [messages, username, historyLoaded]);
 
   const scrollToBottom = () => {
     const el = listRef.current;

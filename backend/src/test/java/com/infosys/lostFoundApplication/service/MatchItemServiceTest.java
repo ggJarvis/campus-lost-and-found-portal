@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -17,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.infosys.lostFoundApplication.bean.Claim;
 import com.infosys.lostFoundApplication.bean.FoundItem;
 import com.infosys.lostFoundApplication.bean.LostItem;
 import com.infosys.lostFoundApplication.bean.MatchItem;
@@ -30,6 +32,7 @@ class MatchItemServiceTest {
     @Mock LostItemRepository lostItems;
     @Mock FoundItemRepository foundItems;
     @Mock MatchItemRepository matches;
+    @Mock com.infosys.lostFoundApplication.dao.ClaimRepository claims;
     @InjectMocks MatchItemService service;
 
     private LostItem lost(boolean matched) {
@@ -51,6 +54,20 @@ class MatchItemServiceTest {
         verify(matches).save(saved.capture());
         assertEquals("asha", saved.getValue().getLostUsername());
         assertEquals("ravi", saved.getValue().getFoundUsername());
+    }
+
+    @Test
+    void approvesTheMatchingClaimAndRejectsCompetingOnes() {
+        when(lostItems.findById("L1")).thenReturn(Optional.of(lost(false)));
+        when(foundItems.findById("F1")).thenReturn(Optional.of(found()));
+        Claim winner = new Claim("F1", "L1", "asha", "sticker on the back");
+        Claim loser = new Claim("F1", "L2", "meena", "mine");
+        when(claims.findByStatusOrderByCreatedAtAsc(Claim.PENDING)).thenReturn(List.of(winner, loser));
+
+        service.confirmMatch("L1", "F1");
+
+        assertEquals(Claim.APPROVED, winner.getStatus());
+        assertEquals(Claim.REJECTED, loser.getStatus());
     }
 
     @Test

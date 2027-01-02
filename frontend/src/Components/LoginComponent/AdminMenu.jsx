@@ -76,6 +76,7 @@ const AdminMenu = () => {
         { label: "Found item list", path: "/found-report", icon: <FiList /> },
         { label: "Lost item list", path: "/lost-report", icon: <FiList /> },
         { label: "Match item list", path: "/match-list", icon: <FiGitMerge /> },
+        { label: "Claims to review", path: "/claims", icon: <FiList /> },
       ],
     },
     {
@@ -91,6 +92,12 @@ const AdminMenu = () => {
   ];
 
   const quickActions = [
+    {
+      icon: <FiGitMerge />,
+      title: "Review claims",
+      text: "Approve or reject students' claims.",
+      path: "/claims",
+    },
     {
       icon: <FiSearch />,
       title: "Review lost items",

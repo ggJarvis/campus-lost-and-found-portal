@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.infosys.lostFoundApplication.bean.MatchItem;
 import com.infosys.lostFoundApplication.bean.MatchItemDTO;
 import com.infosys.lostFoundApplication.dao.MatchItemDao;
 import com.infosys.lostFoundApplication.service.MatchItemService;
@@ -29,6 +30,9 @@ public class MatchItemController {
     @Autowired
     private MatchItemService service;
 
+    @Autowired
+    private com.infosys.lostFoundApplication.dao.LostfoundUserRepository users;
+
     // Returns null when the caller is an admin, otherwise the error response to send back
     private ResponseEntity<String> checkAdmin(HttpSession session) {
         if (session.getAttribute("userId") == null) {
@@ -41,13 +45,17 @@ public class MatchItemController {
     }
 
     @PostMapping("/match")
-    // synchronized: two clicks at once must not match the same item twice
-    public synchronized ResponseEntity<String> saveMatchItem(@RequestBody MatchItemDTO request, HttpSession session) {
+    // locked on the service: two clicks at once must not match the same item twice
+    public ResponseEntity<String> saveMatchItem(@RequestBody MatchItemDTO request, HttpSession session) {
         ResponseEntity<String> denied = checkAdmin(session);
         if (denied != null) return denied;
 
         try {
-            service.confirmMatch(request.getLostItemId(), request.getFoundItemId());
+            MatchItem match;
+            synchronized (service) {
+                match = service.confirmMatch(request.getLostItemId(), request.getFoundItemId());
+            }
+            service.notifyMatch(match);
             return ResponseEntity.ok("Matched");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -59,7 +67,7 @@ public class MatchItemController {
     }
 
     // The logged-in user's own matches. The username comes from the session only,
-    // and the other person's username is not sent.
+    // and only the other person's full name is sent, not their username.
     @GetMapping("/match/mine")
     public ResponseEntity<?> getMyMatches(HttpSession session) {
         String userId = (String) session.getAttribute("userId");
@@ -72,9 +80,18 @@ public class MatchItemController {
                         "lostItemId", m.getMatchItemId().getLostItemId(),
                         "foundItemId", m.getMatchItemId().getFoundItemId(),
                         "itemName", String.valueOf(m.getItemName()),
-                        "side", userId.equals(m.getLostUsername()) ? "lost" : "found"))
+                        "side", userId.equals(m.getLostUsername()) ? "lost" : "found",
+                        "otherName", fullName(userId.equals(m.getLostUsername())
+                                ? m.getFoundUsername() : m.getLostUsername())))
                 .toList();
         return ResponseEntity.ok(result);
+    }
+
+    private String fullName(String username) {
+        if (username == null) return "";
+        return users.findById(username)
+                .map(u -> u.getPersonalName() == null ? "" : u.getPersonalName())
+                .orElse("");
     }
 
     @GetMapping("/match")

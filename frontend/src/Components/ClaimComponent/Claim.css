@@ -1,0 +1,28 @@
+/* Browse, claims and private chat pages */
+.cl-page { min-height: 100vh; min-height: 100dvh; background: linear-gradient(180deg, #dde7f7, #e8eefa); color: #101828; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+.cl-page * { box-sizing: border-box; }
+.cl-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #f7f9ff; border-bottom: 1px solid #d3dcee; }
+.cl-topbar img { height: 48px; }
+.cl-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+.cl-page h1 { font-size: 26px; font-weight: 700; color: #0b1a3a; margin: 0 0 4px; }
+.cl-page h2 { font-size: 17px; font-weight: 700; color: #0b1a3a; margin: 0; }
+.cl-page h3 { font-size: 14px; font-weight: 700; margin: 0 0 6px; }
+.cl-sub { color: #5b6b86; margin-bottom: 18px; }
+.cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin: 14px 0; align-items: start; }
+.cl-card { background: #fbfdff; border: 1px solid #d3dcee; border-radius: 14px; padding: 16px; margin-bottom: 0; overflow-wrap: anywhere; }
+.cl-main > .cl-card { margin-bottom: 14px; }
+.cl-card p, .cl-report p { margin: 4px 0; }
+.cl-report { border: 1px solid #e4eaf5; border-radius: 10px; padding: 12px; }
+.cl-input { display: block; width: 100%; margin: 4px 0 10px; padding: 10px 12px; font-size: 16px; color: #101828; background: #fff; border: 1px solid #c9d4ea; border-radius: 10px; }
+.cl-page label { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.cl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 8px; padding: 8px 16px; border: 1px solid #14285a; border-radius: 10px; background: #14285a; color: #fff; font-weight: 600; }
+.cl-btn:disabled { opacity: 0.5; }
+.cl-ghost { background: #fff; color: #14285a; border-color: #c9d4ea; }
+.cl-topbar .cl-btn { margin: 0; }
+.cl-alert { color: #b42318; background: #fee4e2; padding: 8px 12px; border-radius: 8px; }
+.cl-ok { color: #05603a; background: #d1fadf; padding: 8px 12px; border-radius: 8px; }
+.cl-tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.cl-pending { background: #fef0c7; color: #93370d; }
+.cl-approved { background: #d1fadf; color: #05603a; }
+.cl-rejected { background: #fee4e2; color: #b42318; }
